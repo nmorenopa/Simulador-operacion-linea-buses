@@ -14,3 +14,8 @@ __pycache__/
 # Archivos del sistema operativo (macOS y Windows)
 .DS_Store
 Thumbs.db
+
+# GTFS completo de TransMilenio (121 MB): GitHub no acepta archivos de más de 100 MB y la ficha
+# oficial dice "No License Provided". Se descarga de la URL de F7 (datos/investigacion/fuentes.md);
+# en el repositorio queda solo el extracto del FB28 (fuentes_crudas/gtfs_fb28_extracto/).
+datos/investigacion/fuentes_crudas/GTFS_*.zip

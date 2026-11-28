@@ -1,9 +1,22 @@
 parametro,valor,unidad,fuente_id,notas
-capacidad_bus,,pasajeros,,
-tipo_vehiculo,,texto,,
-velocidad_comercial,,km/h,,
-buses_en_servicio,,buses,,
-intervalo_de_paso,,minutos,,
-hora_inicio_simulacion,,hh:mm,,
-tope_flota,,buses,,
-probabilidad_prioritario,,0 a 1,,
+capacidad_bus,250,pasajeros,F8;F4,"Capacidad nominal que TransMilenio da para un bus biarticulado (F8). F4 confirma que el FB28 usa biarticulados desde el 6-dic-2025. Es el valor general de la tipología, no una cifra específica de la flota del FB28"
+tipo_vehiculo,biarticulado,texto,F4,"Desde el 6-dic-2025 (antes, articulado)"
+velocidad_comercial,25.6,km/h,F7,Calculado (paso3_gtfs.py): distancia total / suma de las medianas L-V. B28: 29.3 km en 68.7 min = 25.6 km/h. F28: 29.1 km en 79.8 min = 21.9 km/h. No se usa en el modelo (tramos.csv trae segundos)
+buses_en_servicio_pico_am,46,buses,F7,"Calculado (paso3_gtfs.py): máximo de viajes del FB28 en curso al mismo tiempo, minuto a minuto, L-V, ventana 05:30-08:30 (se alcanza a las 07:05). Flota base del escenario manana"
+buses_pico_am_B,34,buses,F7,Calculado (paso3_gtfs.py): parte de buses_en_servicio_pico_am que va en sentido B a las 07:05
+buses_pico_am_F,12,buses,F7,Calculado (paso3_gtfs.py): parte de buses_en_servicio_pico_am que va en sentido F a las 07:05
+buses_en_servicio_pico_pm,52,buses,F7,"Calculado (paso3_gtfs.py): máximo de viajes del FB28 en curso al mismo tiempo, minuto a minuto, L-V, ventana 17:00-20:00 (se alcanza a las 18:11). Flota base del escenario tarde"
+buses_pico_pm_B,11,buses,F7,Calculado (paso3_gtfs.py): parte de buses_en_servicio_pico_pm que va en sentido B a las 18:11
+buses_pico_pm_F,41,buses,F7,Calculado (paso3_gtfs.py): parte de buses_en_servicio_pico_pm que va en sentido F a las 18:11
+intervalo_de_paso,6.7,minutos,F7,"Calculado (paso3_gtfs.py): buses por hora que pasan por CDS Carrera 32, L-V de 10:00 a 16:00 (B28 9.0/h, F28 9.0/h). Picos: B28 26/h, F28 27/h. Dato de contexto"
+hora_inicio_escenario_manana,05:30,hh:mm,supuesto,"Decisión del equipo (S2, 28-nov): simular los dos picos. 05:30 porque el estudio de la UNAL citado en el avance (F9) ubica el primer pico de validaciones entre 05:30 y 06:30 (hasta 35.000 usuarios/hora, todo el sistema), y en F7 el pico de buses B28 pasa por la mitad de la ruta entre 06:00 y 08:00. Provisional hasta tener la demanda por estación (paso 4)"
+hora_inicio_escenario_tarde,17:00,hh:mm,supuesto,"Decisión del equipo (S2, 28-nov). 17:00 porque F9 ubica el segundo pico de validaciones a las 17:00 (unos 35.000 usuarios/hora, todo el sistema) y en F7 el pico de buses F28 va de 17:00 a 20:00. Provisional hasta tener la demanda por estación (paso 4)"
+ventana_escenario_manana,05:30-08:30,hh:mm-hh:mm,supuesto,"Decisión del equipo (S2, D6). Ventana de la que salen los tiempos de tramo (segundos_pico_am), la flota base, la participación del FB28 y las tasas del escenario de la mañana. La leen todos los scripts: si se cambia aquí, se recalcula todo con scripts/regenerar_todo.py"
+ventana_escenario_tarde,17:00-20:00,hh:mm-hh:mm,supuesto,"Decisión del equipo (S2, D6). Igual que la de la mañana, para el escenario de la tarde (segundos_pico_pm)"
+tope_flota_manana,52,buses,supuesto,Decisión del equipo (S4): flota base (46) + reserva_emergencia (6). Lo recalcula paso3_gtfs.py
+tope_flota_tarde,58,buses,supuesto,Decisión del equipo (S4): flota base (52) + reserva_emergencia (6). Lo recalcula paso3_gtfs.py
+reserva_emergencia,6,buses,supuesto,"Decisión del equipo (S4, 28-nov). Buses extra que el operador puede despachar con 'Atender'. No se encontró una cifra oficial de reserva para el componente troncal"
+probabilidad_prioritario,0.08,0 a 1,F14;F15;F16;supuesto,"Supuesto S10 justificado con dos fuentes que coinciden: (1) TransMilenio/Alcaldía (2020): el 8 % de los usuarios diarios son personas con discapacidad o personas mayores (F14). (2) Encuesta de Movilidad 2023: los mayores de 65 años hacen 419.504 viajes diarios en transporte público, de unos 4,92 millones en el área de estudio, es decir alrededor del 8,5 % (F15, F16). No se suman embarazadas ni personas con niños en brazos porque no hay cifra; eso subestima. A la vez, el pico de viajes de las personas mayores es a las 10:00 (F16), fuera de las ventanas de los escenarios; eso sobreestima. Los dos sesgos van en sentido contrario. Se mantiene global e igual en ambos escenarios (§3.5.3 del contexto). Reemplaza el 0,5 de la Fase 1"
+escenarios,manana;tarde,texto,supuesto,"Decisión del equipo (S2, 28-nov): el escenario se elige al iniciar o reiniciar la simulación y no cambia mientras corre. Ver escenarios.md"
+indice_evasion,0.1797,0 a 1,F11,"Indicador de evasión del componente troncal, primer semestre de 2026 (cifras distritales citadas por la Personería; fuente secundaria). Es la medición más cercana a las validaciones de agosto de 2026 (F10). Se interpreta como la proporción de quienes entran sin pagar sobre el total que entra (S15)"
+factor_correccion_demanda,1.2191,multiplicador,supuesto,"= 1/(1 − indice_evasion). Lo aplica paso4_demanda.py en tasas_escenarios.csv (columna tasa_pasajeros_h). Sensibilidad: 1,151 con 13,1 % (2.º sem. 2024), 1,181 con 15,32 % (F12, 2023), 1,182 con 15,4 % (F13, encuesta 2019). Igual en todos los andenes y franjas"

@@ -14,5 +14,10 @@ fastapi[standard]~=0.163.1
 pytest~=9.2
 httpx~=0.28.1    # TestClient lo necesita; lo dejamos explícito para no depender de [standard]
 
+# --- Datos ---
+# Solo para regenerar la investigación: datos/investigacion/scripts/paso4_demanda.py lee el
+# Excel oficial de validaciones (F10). El simulador y la API NO lo necesitan.
+openpyxl~=3.1.5
+
 # Pillow ya NO va aquí: solo lo usa la versión Tkinter de legacy/.
 # Para abrirla:  python -m pip install pillow   y luego   python -m legacy.app
