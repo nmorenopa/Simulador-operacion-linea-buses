@@ -1,59 +1,290 @@
-// Capa 4: lo que corre en el navegador.
+// =============================================================================
+// main.js — punto de entrada de la web (capa 3).
 // Regla: el JS solo DIBUJA y MANDA ÓRDENES. No calcula nada del simulador;
 // eso lo hace Python y nos llega por la API.
+//
+// Módulos:
+//   api.js         -> peticiones al servidor
+//   mapa.js        -> mapa, ruta, andenes, sector y estación elegida (Leaflet)
+//   buses.js       -> buses animados
+//   estaciones.js  -> barra izquierda "Recorrido"
+//   ficha.js       -> ficha de una estación con la animación de los pasajeros
+//   paneles.js     -> reloj, indicadores, alertas, sector, esperas y avisos
+// =============================================================================
 
-// --- 1. Buscar en la página los elementos que vamos a usar -----------------
-// document.getElementById busca la etiqueta que tiene ese id en index.html.
-const cajaResultado = document.getElementById("resultado");
-const botonConsultar = document.getElementById("boton-consultar");
+import * as api from "./api.js";
+import { crearCapaBuses } from "./buses.js";
+import { crearRecorrido, estacionesDe } from "./estaciones.js";
+import { crearFicha } from "./ficha.js";
+import {
+    crearMapa, dibujarRuta, pintarAndenes, quitarMarcaEstacion, resaltarSector, volarAEstacion,
+} from "./mapa.js";
+import {
+    avisar, llenarSelectoresSector, pintarAlertas, pintarEsperas, pintarHistorial,
+    pintarIndicadores, pintarReloj, pintarSector,
+} from "./paneles.js";
 
-// --- 2. Escribir un mensaje en la caja --------------------------------------
-// tipo es "ok" o "error": se usa como clase CSS para pintar el borde.
-// Usamos textContent (y no innerHTML) porque solo escribe texto: es más
-// simple y más seguro (nunca interpreta lo recibido como HTML).
-function mostrar(texto, tipo) {
-    cajaResultado.textContent = texto;
-    cajaResultado.className = tipo;
+const vista = crearMapa(document.getElementById("mapa"));
+const capaBuses = crearCapaBuses(vista);
+const recorrido = crearRecorrido((indice) => abrirEstacion(indice));
+const ficha = crearFicha({ alCerrar: () => {
+    quitarMarcaEstacion(vista);
+    if (pagina.ultimoEstado) recorrido.actualizar(pagina.ultimoEstado, vista.ruta, null);
+} });
+
+const botonReproducir = document.getElementById("boton-reproducir");
+const selectorVelocidad = document.getElementById("selector-velocidad");
+const botonSimulacro = document.getElementById("boton-simulacro");
+
+// Estado de la PÁGINA (no del simulador): si el reloj corre, a qué velocidad, etc.
+const pagina = {
+    reproduciendo: false,
+    ticksPorSegundo: Number(selectorVelocidad.value),
+    ticksDesdeReporte: 0,
+    ticksDesdeAlertas: 0,
+    andenesConAlerta: new Set(),   // ids de los andenes que están en "Atender ahora"
+    ocupado: false,                // hay una orden (atender, deshacer, saltar) en curso
+    sentidoSector: "B",
+    umbralEsperas: 10,
+    simulacro: false,              // flota al 50 % (simulacro de colapso)
+    ultimoEstado: null,
+    generacion: 0,                 // sube al reiniciar: un ciclo viejo que siga vivo se detiene solo
+};
+
+const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+// --- Estación elegida -----------------------------------------------------------
+function abrirEstacion(indice) {
+    if (!vista.ruta || !pagina.ultimoEstado) return;
+    const estacion = estacionesDe(vista.ruta)[indice];
+    const anden = vista.ruta.andenes[estacion.b];
+    const anchoFicha = document.getElementById("ficha").offsetWidth || 640;
+    ficha.abrir(estacion, pagina.ultimoEstado, vista.ruta);
+    volarAEstacion(vista, anden.lat, anden.lon, document.body.classList.contains("modo-presentacion") ? 0 : anchoFicha);
+    recorrido.actualizar(pagina.ultimoEstado, vista.ruta, indice);
 }
 
-// --- 3. Consultar la API ----------------------------------------------------
-// "async" permite usar "await": esperar la respuesta del servidor sin
-// congelar la página (el navegador sigue respondiendo mientras tanto).
-async function consultarSalud() {
-    mostrar("Consultando la API…", "");
+// Clic en un andén del mapa: su estación es k (sentido B) o 25 - k (sentido F)
+vista.alElegirAnden = (id) => {
+    const total = vista.ruta.andenes.length;
+    abrirEstacion(id < total / 2 ? id : total - 1 - id);
+};
 
-    try {
-        // fetch hace la petición HTTP. Como la página y la API salen del
-        // mismo servidor, basta con la ruta "/api/salud" (sin CORS).
-        const respuesta = await fetch("/api/salud");
+// --- Consultas de los paneles ---------------------------------------------------------
+// Alertas más urgentes (montículo), en el panel y en el mapa.
+async function refrescarAlertas(estado) {
+    const alertas = await api.obtenerAlertas(5);
+    pagina.andenesConAlerta = new Set(alertas.map((a) => a.anden));
+    pintarAlertas(alertas, (id) => vista.alElegirAnden(id));
+    pintarAndenes(vista, estado, pagina.andenesConAlerta);
+}
 
-        // respuesta.ok es true si el código está entre 200 y 299.
-        if (!respuesta.ok) {
-            mostrar(`La API respondió con error ${respuesta.status}`, "error");
-            return;
-        }
+// Panel de sector (árbol de segmentos): el JS solo ORDENA los dos ids elegidos
+// (compara dos números) y pregunta a GET /api/sector.
+async function refrescarSector() {
+    const a = Number(document.getElementById("sector-desde").value);
+    const b = Number(document.getElementById("sector-hasta").value);
+    const desde = Math.min(a, b);
+    const hasta = Math.max(a, b);
+    resaltarSector(vista, desde, hasta);
+    pintarSector(await api.obtenerSector(desde, hasta));
+}
 
-        // .json() convierte el texto JSON en un objeto de JavaScript
-        // (el "diccionario" que devolvió salud() en api/main.py).
-        const datos = await respuesta.json();
+// Panel de esperas (AVL): GET /api/esperas con el umbral del control deslizante.
+async function refrescarEsperas() {
+    pintarEsperas(await api.obtenerEsperas(pagina.umbralEsperas, 5), vista.ruta);
+}
 
-        mostrar(
-            "Conectado: la API respondió\n" +
-                `Estado: ${datos.estado}\n` +
-                `Mensaje: ${datos.mensaje}\n` +
-                `Python del servidor: ${datos.version_python}`,
-            "ok",
-        );
-    } catch (error) {
-        // fetch lanza un error si no hubo respuesta: el servidor está apagado
-        // o la página se abrió con doble clic (file:///...) en vez de por
-        // http://127.0.0.1:8000/
-        mostrar("No se pudo conectar con la API. ¿Está corriendo fastapi dev?", "error");
-        console.error(error); // detalle técnico en la consola del navegador (F12)
+// Dibuja un estado nuevo: reloj, buses, andenes, recorrido, ficha, alertas e indicadores.
+async function pintar(estado, duracionAnimacion) {
+    pagina.ultimoEstado = estado;
+    pintarReloj(estado);
+    pintarHistorial(estado);
+    capaBuses.actualizar(estado, duracionAnimacion);
+    pintarAndenes(vista, estado, pagina.andenesConAlerta);
+    recorrido.actualizar(estado, vista.ruta, ficha.indice());
+    ficha.actualizar(estado, vista.ruta);
+    // Las alertas cambian poco: se consultan cada 2 ticks (y siempre al redibujar)
+    pagina.ticksDesdeAlertas += 1;
+    if (pagina.ticksDesdeAlertas >= 2 || duracionAnimacion === 0) {
+        pagina.ticksDesdeAlertas = 0;
+        await refrescarAlertas(estado);
+    }
+    // El reporte, el sector y las esperas basta con pedirlos cada 6 ticks (1 minuto)
+    pagina.ticksDesdeReporte += 1;
+    if (pagina.ticksDesdeReporte >= 6 || duracionAnimacion === 0) {
+        pagina.ticksDesdeReporte = 0;
+        pintarIndicadores(estado, await api.obtenerReporte());
+        await Promise.all([refrescarSector(), refrescarEsperas()]);
     }
 }
 
-// --- 4. Cuándo se consulta --------------------------------------------------
-// Al cargar la página, y cada vez que se pulse el botón.
-consultarSalud();
-botonConsultar.addEventListener("click", consultarSalud);
+// --- El RELOJ ------------------------------------------------------------------------
+// El navegador pide un tick, lo dibuja y espera lo que falte para respetar la
+// velocidad elegida. Nunca hay dos peticiones de avanzar a la vez.
+async function ciclo(generacion) {
+    while (pagina.reproduciendo && generacion === pagina.generacion) {
+        const intervalo = 1000 / pagina.ticksPorSegundo;
+        const inicio = performance.now();
+        try {
+            if (!pagina.ocupado) {
+                const estado = await api.avanzar();
+                if (generacion !== pagina.generacion) return;
+                await pintar(estado, intervalo);
+            }
+        } catch (error) {
+            avisar(error.message, "error");
+            detener();
+            return;
+        }
+        await esperar(Math.max(0, intervalo - (performance.now() - inicio)));
+    }
+}
+
+function reproducir() {
+    pagina.reproduciendo = true;
+    botonReproducir.firstElementChild.textContent = "❚❚";
+    botonReproducir.lastElementChild.textContent = "Pausar";
+    botonReproducir.classList.add("activo");
+    ciclo(pagina.generacion);
+}
+
+function detener() {
+    pagina.reproduciendo = false;
+    botonReproducir.firstElementChild.textContent = "▶";
+    botonReproducir.lastElementChild.textContent = "Reproducir";
+    botonReproducir.classList.remove("activo");
+}
+
+// --- Cargar y reiniciar ----------------------------------------------------------------
+async function cargar() {
+    try {
+        const [ruta, estado] = await Promise.all([api.obtenerRuta(), api.obtenerEstado()]);
+        dibujarRuta(vista, ruta);
+        recorrido.armar(ruta);
+        llenarSelectoresSector(ruta, pagina.sentidoSector);
+        capaBuses.vaciar();
+        pagina.simulacro = ruta.porcentaje_flota < 100;
+        botonSimulacro.setAttribute("aria-pressed", String(pagina.simulacro));
+        await pintar(estado, 0);
+        for (const id of ["boton-reproducir", "selector-velocidad", "boton-saltar"]) {
+            document.getElementById(id).disabled = false;
+        }
+    } catch (error) {
+        avisar("No se pudo conectar con la API. ¿Está corriendo fastapi dev?", "error");
+        console.error(error);
+    }
+}
+
+function escenarioActivo() {
+    const activo = document.querySelector("[data-escenario].activo");
+    return activo ? activo.dataset.escenario : "manana";
+}
+
+// Cambiar de escenario, de flota o reiniciar = POST /api/reiniciar y volver a cargar.
+async function reiniciarCon(escenario, simulacro) {
+    detener();
+    pagina.generacion += 1;
+    ficha.cerrar();
+    try {
+        await api.reiniciar(escenario, simulacro ? 50 : 100);
+        await cargar();
+        const nombre = escenario === "tarde" ? "pico de la tarde" : "pico de la mañana";
+        avisar(simulacro ? `Simulacro de colapso: ${nombre} con la mitad de la flota` : `Simulación reiniciada: ${nombre}`);
+    } catch (error) {
+        avisar(error.message, "error");
+    }
+}
+
+// --- Órdenes del operador: Atender (montículo), Deshacer (Pila) y saltar ---
+async function ordenar(accion) {
+    if (pagina.ocupado) return;
+    pagina.ocupado = true;
+    try {
+        await accion();
+    } catch (error) {
+        avisar(error.message, "error");   // el texto lo escribe el Simulador
+    } finally {
+        pagina.ocupado = false;
+    }
+}
+
+document.getElementById("boton-atender").addEventListener("click", () => ordenar(async () => {
+    const respuesta = await api.atender();
+    const anden = vista.ruta.andenes[respuesta.anden_destino];
+    avisar(`Expreso despachado hacia ${anden.nombre} (${anden.sentido}${vista.ruta.numero_ruta})`);
+    await pintar(respuesta.estado, 0);
+}));
+
+document.getElementById("boton-deshacer").addEventListener("click", () => ordenar(async () => {
+    const respuesta = await api.deshacer();
+    avisar(respuesta.mensaje ?? "No hay nada que deshacer");
+    await pintar(respuesta.estado, 0);
+}));
+
+document.getElementById("boton-saltar").addEventListener("click", () => ordenar(async () => {
+    const estado = await api.avanzar(90);          // 90 ticks = 15 minutos simulados
+    capaBuses.vaciar();                            // tras un salto no se anima el recorrido
+    await pintar(estado, 0);
+    avisar(`Avance rápido: ahora son las ${estado.hora}`);
+}));
+
+// --- Eventos de los paneles de sector y esperas ---
+document.querySelectorAll("[data-sentido]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+        pagina.sentidoSector = boton.dataset.sentido;
+        llenarSelectoresSector(vista.ruta, pagina.sentidoSector);
+        refrescarSector().catch((error) => avisar(error.message, "error"));
+    });
+});
+["sector-desde", "sector-hasta"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", () => {
+        refrescarSector().catch((error) => avisar(error.message, "error"));
+    });
+});
+document.getElementById("umbral-esperas").addEventListener("input", (evento) => {
+    pagina.umbralEsperas = Number(evento.target.value);
+    document.getElementById("umbral-valor").textContent = evento.target.value;
+    refrescarEsperas().catch((error) => avisar(error.message, "error"));
+});
+
+// --- Eventos de la barra superior ---
+botonReproducir.addEventListener("click", () => (pagina.reproduciendo ? detener() : reproducir()));
+selectorVelocidad.addEventListener("change", () => {
+    pagina.ticksPorSegundo = Number(selectorVelocidad.value);
+});
+document.querySelectorAll("[data-escenario]").forEach((boton) => {
+    boton.addEventListener("click", () => reiniciarCon(boton.dataset.escenario, pagina.simulacro));
+});
+botonSimulacro.addEventListener("click", () => reiniciarCon(escenarioActivo(), !pagina.simulacro));
+document.getElementById("boton-reiniciar").addEventListener("click", () => {
+    reiniciarCon(escenarioActivo(), pagina.simulacro);
+});
+
+// Paneles laterales: el recorrido (izquierda) y el modo presentación (solo el mapa).
+// Leaflet necesita invalidateSize() para enterarse de que su contenedor cambió.
+const botonRecorrido = document.getElementById("boton-recorrido");
+const botonPresentacion = document.getElementById("boton-presentacion");
+function alternar(clase, boton) {
+    const activo = document.body.classList.toggle(clase);
+    boton.setAttribute("aria-pressed", String(clase === "sin-recorrido" ? !activo : activo));
+    setTimeout(() => vista.mapa.invalidateSize({ pan: false }), 60);
+}
+botonRecorrido.addEventListener("click", () => alternar("sin-recorrido", botonRecorrido));
+botonPresentacion.addEventListener("click", () => alternar("modo-presentacion", botonPresentacion));
+
+// Atajos de teclado (útiles al grabar el video):
+//   barra espaciadora = reproducir / pausar · P = modo presentación · E = recorrido · Esc = cerrar ficha
+document.addEventListener("keydown", (evento) => {
+    if (evento.target !== document.body) return;   // no interferir al escribir en un control
+    if (evento.code === "Space") {
+        evento.preventDefault();
+        botonReproducir.click();
+    } else if (evento.key === "p" || evento.key === "P") {
+        botonPresentacion.click();
+    } else if (evento.key === "e" || evento.key === "E") {
+        botonRecorrido.click();
+    }
+});
+
+cargar();

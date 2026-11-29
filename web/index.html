@@ -4,29 +4,218 @@
 <head>
     <!-- UTF-8: para que se vean bien las tildes y la ñ -->
     <meta charset="utf-8">
-    <!-- viewport: hace que la página se adapte al ancho del celular en vez de verse diminuta -->
+    <!-- viewport: la página se adapta al ancho de la pantalla -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Simulador TransMilenio</title>
-    <!-- Ruta relativa: el servidor entrega web/css/estilos.css -->
+    <title>Simulador TransMilenio · B28 / F28</title>
+
+    <!-- Leaflet (mapa con zoom) por CDN. integrity: el navegador verifica que el
+         archivo descargado sea exactamente el publicado por Leaflet. -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
-    <main>
-        <h1>Simulador TransMilenio</h1>
-        <p class="subtitulo">Portal Américas ↔ Portal Norte · Fase 2 – esqueleto</p>
+    <!-- ===================== Barra superior ===================== -->
+    <header class="barra">
+        <div class="marca">
+            <button type="button" class="boton boton--fantasma boton--menu" id="boton-recorrido"
+                    title="Mostrar u ocultar el recorrido (tecla E)" aria-pressed="true" aria-controls="recorrido">
+                <span aria-hidden="true">☰</span><span class="solo-lector">Recorrido</span>
+            </button>
+            <span class="marca__logo" aria-hidden="true">TM</span>
+            <div class="marca__textos">
+                <h1 class="marca__titulo">Simulador TransMilenio</h1>
+                <p class="marca__sub">Ruta <strong>B28 / F28</strong> · Portal Américas ↔ Portal Norte</p>
+            </div>
+        </div>
 
-        <!-- Aquí main.js escribe lo que responda la API.
-             aria-live="polite": los lectores de pantalla anuncian el cambio de texto. -->
-        <section id="resultado" aria-live="polite">
-            Consultando la API…
+        <!-- Reloj del día simulado: lo calcula Python (hora_simulada); el JS solo lo escribe -->
+        <div class="reloj" aria-live="off">
+            <span class="reloj__hora" id="reloj-hora">--:--:--</span>
+            <span class="reloj__etiqueta" id="reloj-escenario">Cargando…</span>
+        </div>
+
+        <!-- Controles del operador -->
+        <div class="controles" role="toolbar" aria-label="Controles de la simulación">
+            <div class="segmentado" role="group" aria-label="Escenario">
+                <button type="button" class="segmentado__opcion" data-escenario="manana">Mañana</button>
+                <button type="button" class="segmentado__opcion" data-escenario="tarde">Tarde</button>
+            </div>
+            <button type="button" class="boton boton--simulacro" id="boton-simulacro" aria-pressed="false"
+                    title="Simulacro de colapso: reinicia el escenario con la mitad de la flota">
+                Flota 50 %
+            </button>
+            <button type="button" class="boton boton--icono" id="boton-reproducir" title="Reproducir / pausar (barra espaciadora)" disabled>
+                <span aria-hidden="true">▶</span><span class="solo-lector">Reproducir</span>
+            </button>
+            <label class="velocidad" title="Ticks por segundo (1 tick = 10 s simulados)">
+                <span class="velocidad__etiqueta">Velocidad</span>
+                <select id="selector-velocidad" disabled>
+                    <option value="2">×2</option>
+                    <option value="4" selected>×4</option>
+                    <option value="8">×8</option>
+                    <option value="16">×16</option>
+                </select>
+            </label>
+            <button type="button" class="boton" id="boton-saltar" title="Avanzar 15 minutos simulados de una vez" disabled>+15 min</button>
+            <button type="button" class="boton" id="boton-deshacer" disabled>Deshacer</button>
+            <button type="button" class="boton boton--fantasma" id="boton-reiniciar">Reiniciar</button>
+            <button type="button" class="boton boton--fantasma" id="boton-presentacion" title="Modo presentación: solo el mapa (tecla P)" aria-pressed="false">
+                <span aria-hidden="true">⛶</span><span class="solo-lector">Modo presentación</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================== Tablero: recorrido + mapa + panel ===================== -->
+    <main class="tablero">
+        <!-- Barra izquierda: las 13 estaciones y el estado de sus dos andenes -->
+        <nav class="recorrido" id="recorrido" aria-label="Recorrido de la ruta">
+            <header class="recorrido__cabeza">
+                <h2 class="tarjeta__titulo">Recorrido</h2>
+                <p class="recorrido__sub">13 estaciones · 26 andenes · clic para ver el detalle</p>
+                <ul class="recorrido__leyenda" aria-label="Estados de un andén">
+                    <li><i class="estado estado--libre"></i>Holgado</li>
+                    <li><i class="estado estado--medio"></i>Llenándose</li>
+                    <li><i class="estado estado--saturado"></i>Saturado</li>
+                    <li><i class="estado estado--camino"></i>Bus en camino</li>
+                </ul>
+            </header>
+            <ol class="estaciones" id="lista-estaciones"></ol>
+        </nav>
+
+        <section class="mapa" aria-label="Mapa de la ruta">
+            <div id="mapa" class="mapa__lienzo"></div>
+
+            <!-- Leyenda flotante sobre el mapa -->
+            <div class="leyenda" aria-label="Leyenda">
+                <p class="leyenda__titulo">Leyenda</p>
+                <ul class="leyenda__lista">
+                    <li><span class="punto punto--b"></span>Bus B28 · hacia Portal Norte</li>
+                    <li><span class="punto punto--f"></span>Bus F28 · hacia Portal Américas</li>
+                    <li><span class="punto punto--expreso"></span>Expreso despachado</li>
+                    <li><span class="escala" aria-hidden="true"></span>Andén: holgado → saturado</li>
+                </ul>
+            </div>
+
+            <!-- Ficha de una estación: se abre al hacer clic en ella (mapa o recorrido) -->
+            <article class="ficha" id="ficha" hidden aria-labelledby="ficha-nombre">
+                <header class="ficha__cabeza">
+                    <div>
+                        <p class="ficha__etiqueta" id="ficha-tipo">Estación</p>
+                        <h2 class="ficha__nombre" id="ficha-nombre">–</h2>
+                    </div>
+                    <button type="button" class="ficha__cerrar" id="ficha-cerrar" title="Cerrar (Esc)">
+                        <span aria-hidden="true">×</span><span class="solo-lector">Cerrar</span>
+                    </button>
+                </header>
+
+                <div class="ficha__andenes">
+                    <div class="ficha__anden" id="ficha-anden-b">
+                        <div class="ficha__anden-cabeza"><span class="chip chip--b">B28</span><span class="ficha__destino">hacia Portal Norte</span></div>
+                        <span class="ficha__cifra" data-campo="esperando">–</span>
+                        <span class="ficha__detalle" data-campo="detalle">–</span>
+                        <span class="ficha__estado" data-campo="estado">–</span>
+                    </div>
+                    <div class="ficha__anden" id="ficha-anden-f">
+                        <div class="ficha__anden-cabeza"><span class="chip chip--f">F28</span><span class="ficha__destino">hacia Portal Américas</span></div>
+                        <span class="ficha__cifra" data-campo="esperando">–</span>
+                        <span class="ficha__detalle" data-campo="detalle">–</span>
+                        <span class="ficha__estado" data-campo="estado">–</span>
+                    </div>
+                </div>
+
+                <!-- La animación: andenes, cola de pasajeros y buses que llegan -->
+                <canvas class="ficha__lienzo" id="ficha-lienzo" width="620" height="300"
+                        aria-label="Animación de los pasajeros en la estación"></canvas>
+
+                <footer class="ficha__pie">
+                    <span><i class="persona persona--normal"></i>Normal</span>
+                    <span><i class="persona persona--prioritario"></i>Prioritario</span>
+                    <span class="ficha__avl" id="ficha-avl">–</span>
+                </footer>
+            </article>
         </section>
 
-        <button id="boton-consultar" type="button">Volver a consultar</button>
+        <aside class="panel" aria-label="Panel del operador">
+            <!-- Indicadores generales -->
+            <section class="tarjeta">
+                <h2 class="tarjeta__titulo">Indicadores</h2>
+                <div class="kpis">
+                    <div class="kpi"><span class="kpi__valor" id="kpi-esperando">–</span><span class="kpi__nombre">esperando</span></div>
+                    <div class="kpi"><span class="kpi__valor" id="kpi-espera">–</span><span class="kpi__nombre">espera promedio</span></div>
+                    <div class="kpi"><span class="kpi__valor" id="kpi-buses">–</span><span class="kpi__nombre">buses en servicio</span></div>
+                    <div class="kpi kpi--alerta"><span class="kpi__valor" id="kpi-pendientes">–</span><span class="kpi__nombre">andenes pendientes</span></div>
+                </div>
+            </section>
+
+            <!-- Montículo de máximos -->
+            <section class="tarjeta" aria-labelledby="titulo-atender">
+                <header class="tarjeta__cabeza">
+                    <h2 class="tarjeta__titulo" id="titulo-atender">Atender ahora</h2>
+                    <span class="etiqueta-estructura">Montículo</span>
+                </header>
+                <p class="vacio" id="alertas-vacio">Sin alertas de saturación.</p>
+                <ol class="alertas" id="lista-alertas"></ol>
+                <button type="button" class="boton boton--primario boton--ancho" id="boton-atender" disabled>Atender la más urgente</button>
+            </section>
+
+            <!-- Árbol de segmentos -->
+            <section class="tarjeta" aria-labelledby="titulo-sector">
+                <header class="tarjeta__cabeza">
+                    <h2 class="tarjeta__titulo" id="titulo-sector">Panorama por sector</h2>
+                    <span class="etiqueta-estructura">Árbol de segmentos</span>
+                </header>
+                <div class="segmentado segmentado--claro" role="group" aria-label="Sentido del sector">
+                    <button type="button" class="segmentado__opcion activo" data-sentido="B">B28 · al norte</button>
+                    <button type="button" class="segmentado__opcion" data-sentido="F">F28 · al sur</button>
+                </div>
+                <div class="campos">
+                    <label class="campo">Desde
+                        <select id="sector-desde"></select>
+                    </label>
+                    <label class="campo">Hasta
+                        <select id="sector-hasta"></select>
+                    </label>
+                </div>
+                <div class="sector-resultado" aria-live="polite">
+                    <div class="sector-resultado__cifra">
+                        <span class="kpi__valor" id="sector-pendientes">–</span>
+                        <span class="kpi__nombre">andenes pendientes</span>
+                    </div>
+                    <div class="sector-resultado__critico">
+                        <span class="kpi__nombre">Más crítico</span>
+                        <span class="sector-resultado__nombre" id="sector-critico">–</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AVL -->
+            <section class="tarjeta" aria-labelledby="titulo-esperas">
+                <header class="tarjeta__cabeza">
+                    <h2 class="tarjeta__titulo" id="titulo-esperas">Esperas largas</h2>
+                    <span class="etiqueta-estructura">AVL</span>
+                </header>
+                <label class="umbral">
+                    <span>Esperaron <strong id="umbral-valor">10</strong> min o más</span>
+                    <input type="range" id="umbral-esperas" min="0" max="30" step="1" value="10">
+                </label>
+                <p class="esperas-total"><strong id="esperas-total">–</strong> pasajeros ya abordaron tras esa espera</p>
+                <div class="leyenda-barras">
+                    <span><i class="muestra muestra--normal"></i>Normales</span>
+                    <span><i class="muestra muestra--prioritario"></i>Prioritarios</span>
+                </div>
+                <ol class="barras" id="esperas-barras"></ol>
+                <p class="vacio" id="esperas-vacio" hidden>Nadie ha esperado tanto todavía.</p>
+            </section>
+        </aside>
     </main>
 
-    <!-- type="module": activa los módulos ES (import/export) sin herramientas extra.
-         Un módulo, además, espera a que el HTML termine de cargar antes de ejecutarse,
-         así que ya puede encontrar #resultado y el botón. -->
+    <!-- Avisos flotantes (mensajes del Simulador) -->
+    <div class="avisos" id="avisos" aria-live="polite"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- type="module": activa los módulos ES (import/export) sin herramientas extra -->
     <script type="module" src="js/main.js"></script>
 </body>
 </html>

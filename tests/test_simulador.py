@@ -251,7 +251,7 @@ def test_estado_tiene_los_datos_para_la_interfaz():
                                   "expreso", "anden_destino"}
     assert set(e) == {"minuto", "hora", "escenario", "en_pausa", "paradas", "buses",
                       "eventos", "andenes_pendientes", "historial", "ultima_accion"}
-    assert set(e["paradas"][0]) == {"id", "nombre", "esperando", "prioritarios", "sentido"}
+    assert set(e["paradas"][0]) == {"id", "nombre", "esperando", "prioritarios", "sentido", "severidad"}
 
 
 def test_estado_al_inicio_tiene_historial_vacio():
@@ -2096,3 +2096,63 @@ def test_despachar_bus_crea_un_solo_bus():
     flota = sim.buses.tamano()
     sim.despachar_bus(5)
     assert sim.buses.tamano() == flota + 1
+
+
+# ---------------------------- ruta() para GET /api/ruta (etapa 4) ----------------------------
+def test_ruta_real_trae_coordenadas_de_cada_anden():
+    sim = sim_escenario()
+    r = sim.ruta()
+    for i in range(26):
+        a, j = r["andenes"][i], RUTA["andenes"][i]
+        assert (a["lat"], a["lon"], a["tipo"], a["nombre"]) == (j["lat"], j["lon"], j["tipo"], j["nombre"])
+        assert a["es_portal"] == j["es_portal"]
+        assert r["tramos"][i]["ticks"] == sim.tramos.posicion(i)
+        assert r["tramos"][i]["segundos"] == sim.tramos.posicion(i) * 10
+
+
+def test_ruta_en_el_modo_generico_no_tiene_coordenadas():
+    r = crear().ruta()
+    assert r["numero_ruta"] is None and r["escenario"] is None and r["segundos_por_tick"] == 60
+    assert all(a["lat"] is None and a["tipo"] is None and a["es_portal"] is False for a in r["andenes"])
+
+
+def test_estado_y_ruta_traen_lo_necesario_para_colorear_andenes():
+    sim = sim_aislado()
+    fijar_esperando(sim, 2, 375)
+    assert sim.estado()["paradas"][2]["severidad"] == 1.5
+    assert sim.ruta()["umbral_saturacion"] == UMBRAL_SATURACION
+
+
+# ---------------------------- simulacro de colapso y saltos de tiempo (web) ----------------------------
+@pytest.mark.parametrize("porcentaje, esperado", [(100, 46), (50, 23), (10, 5), (1, 1)])
+def test_porcentaje_de_flota(porcentaje, esperado):
+    sim = Simulador.desde_ruta(RUTA, "manana", semilla=1, porcentaje_flota=porcentaje)
+    assert sim.buses.tamano() == esperado and sim.porcentaje_flota == porcentaje
+    assert sim.ruta()["porcentaje_flota"] == porcentaje and sim.tope_flota == 52
+
+
+@pytest.mark.parametrize("porcentaje", [0, 101, 50.0, "50", True])
+def test_porcentaje_de_flota_invalido(porcentaje):
+    with pytest.raises(ValueError):
+        Simulador.desde_ruta(RUTA, "manana", porcentaje_flota=porcentaje)
+
+
+def test_con_la_mitad_de_la_flota_la_manana_colapsa():
+    sim = Simulador.desde_ruta(RUTA, "manana", semilla=42, porcentaje_flota=50)
+    sim.avanzar_ticks(600)
+    assert sim.reporte()["espera_promedio"] > 8 and sim._secuencia > 5
+
+
+def test_avanzar_ticks_es_lo_mismo_que_avanzar_uno_por_uno():
+    a, b = sim_escenario(), sim_escenario()
+    a.avanzar_ticks(90)
+    for _ in range(90):
+        b.avanzar_tick()
+    assert a.estado() == b.estado() and a.hora_simulada() == "05:45:00"
+
+
+@pytest.mark.parametrize("cantidad", [0, -1, 1081, 2.5, "3", True])
+def test_avanzar_ticks_invalido(cantidad):
+    with pytest.raises(ValueError):
+        sim_escenario().avanzar_ticks(cantidad)
+

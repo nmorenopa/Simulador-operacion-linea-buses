@@ -1,20 +1,39 @@
 """
-Pruebas de la API (capa 3).
+Pruebas de la API (capa 2).
 
 TestClient simula un navegador: hace peticiones a la app SIN arrancar el
 servidor, así que estas pruebas corren con un simple "python -m pytest".
 (TestClient necesita la librería httpx, que está en requirements.txt.)
+
+Cada prueba empieza con un simulador NUEVO (fixture reiniciar, abajo), así
+ninguna depende de lo que dejó la anterior.
 """
 
+import pytest
 from fastapi.testclient import TestClient
 
-# Importamos también "simulador": el MISMO objeto que usa la API, para
-# comparar lo que responde cada endpoint con lo que dice el Simulador.
-from api.main import app, simulador
+# Se importa el MÓDULO y no la variable "simulador": /api/reiniciar reemplaza
+# esa variable por un objeto nuevo, y api.simulador siempre da el actual.
+import api.main as api
 
 # Un solo cliente para todas las pruebas del archivo.
-client = TestClient(app)
+client = TestClient(api.app)
 
+
+@pytest.fixture(autouse=True)
+def reiniciar():
+    """Antes de cada prueba: mañana, tick 0, semilla 42."""
+    assert client.post("/api/reiniciar").status_code == 200
+
+
+def avanzar(ticks):
+    """Prepara el escenario avanzando el Simulador de la API directamente (rápido).
+    El endpoint POST /api/avanzar tiene sus propias pruebas más abajo."""
+    for _ in range(ticks):
+        api.simulador.avanzar_tick()
+
+
+# --- La app y la web ----------------------------------------------------------
 
 def test_salud_responde_ok():
     """GET /api/salud devuelve código 200 y estado "ok"."""
@@ -44,15 +63,10 @@ def test_api_no_la_tapa_la_web():
     assert set(respuesta.json()) == {"estado", "mensaje", "version_python"}
 
 
-# --- Pieza A1: consultar el Simulador ---------------------------------------
-# Estas pruebas no dependen de cuántas paradas o buses haya, para que sigan
-# valiendo cuando el Simulador pase a las estaciones reales.
+# --- Consultas (GET) ---------------------------------------------------------
 
 def test_estado_responde_con_las_claves_esperadas():
-    """
-    GET /api/estado devuelve 200 y las claves que la web va a usar para
-    dibujar. Si alguien cambia estado() en el Simulador, esta prueba avisa.
-    """
+    """GET /api/estado devuelve las claves que la web usa para dibujar."""
     respuesta = client.get("/api/estado")
 
     assert respuesta.status_code == 200
@@ -62,141 +76,209 @@ def test_estado_responde_con_las_claves_esperadas():
     }
 
 
+def test_el_simulador_de_la_api_es_la_ruta_real_de_la_manana():
+    e = client.get("/api/estado").json()
+    assert (e["escenario"], e["hora"], e["minuto"]) == ("manana", "05:30:00", 0)
+    assert len(e["paradas"]) == 26 and len(e["buses"]) == 46
+
+
 def test_estado_es_el_mismo_del_simulador():
-    """
-    La API no inventa ni calcula nada: entrega exactamente lo que devuelve
-    Simulador.estado(), solo que convertido a JSON.
-    """
-    respuesta = client.get("/api/estado")
-
-    assert respuesta.json() == simulador.estado()
-
-
-def test_reporte_responde_con_las_claves_esperadas():
-    """GET /api/reporte devuelve 200 y las claves del resumen."""
-    respuesta = client.get("/api/reporte")
-
-    assert respuesta.status_code == 200
-    assert set(respuesta.json()) == {
-        "minuto", "pasajeros_generados", "pasajeros_abordados",
-        "pasajeros_esperando", "espera_promedio", "ocupacion_promedio", "buses",
-    }
+    """La API no inventa ni calcula nada: entrega exactamente Simulador.estado()."""
+    avanzar(5)
+    assert client.get("/api/estado").json() == api.simulador.estado()
 
 
 def test_reporte_es_el_mismo_del_simulador():
-    """Igual que con el estado: la API solo traduce Simulador.reporte() a JSON."""
+    avanzar(5)
     respuesta = client.get("/api/reporte")
-
-    assert respuesta.json() == simulador.reporte()
+    assert respuesta.status_code == 200
+    assert respuesta.json() == api.simulador.reporte()
 
 
 def test_consultar_no_cambia_nada():
-    """
-    Un GET solo consulta. Pedir el estado dos veces seguidas debe dar lo mismo:
-    el reloj no avanza ni aparecen pasajeros por el simple hecho de mirar.
-    """
+    """Un GET solo consulta: pedir dos veces da lo mismo y el reloj no avanza."""
+    avanzar(3)
     primera = client.get("/api/estado").json()
-    segunda = client.get("/api/estado").json()
+    for ruta in ("/api/reporte", "/api/ruta", "/api/alertas", "/api/esperas?minimo=0",
+                 "/api/sector?desde=0&hasta=12"):
+        assert client.get(ruta).status_code == 200
+    assert client.get("/api/estado").json() == primera
 
-    assert primera == segunda
+
+def test_ruta_trae_andenes_con_coordenadas_y_tramos():
+    r = client.get("/api/ruta").json()
+    assert r == api.simulador.ruta()
+    assert (r["numero_ruta"], r["escenario"], r["segundos_por_tick"]) == ("28", "manana", 10)
+    assert len(r["andenes"]) == 26 and len(r["tramos"]) == 26
+    portal = r["andenes"][0]
+    assert portal["nombre"] == "Portal Américas" and portal["es_portal"] is True and portal["sentido"] == "B"
+    assert 4.5 < portal["lat"] < 4.8 and -74.3 < portal["lon"] < -74.0
+    assert r["tramos"][12] == {"desde": 12, "hasta": 13, "ticks": 6, "segundos": 60}   # retorno en el portal
 
 
-# --- Pieza A2: dar órdenes al Simulador (POST) -------------------------------
-# Todas las pruebas comparten el MISMO simulador (el de api/main.py). Por eso:
-#   1. Ninguna supone que empieza en el minuto 0: miden "antes" y "después".
-#   2. Cada una deja el simulador como lo encontró (si pausa, reanuda al final).
-#   3. Las de deshacer solo confían en la acción que ELLAS acaban de apilar,
-#      que es la que queda en el tope de la Pila.
+def test_alertas_es_lo_mismo_que_el_simulador():
+    avanzar(530)                                   # pico de Banderas (06:58)
+    respuesta = client.get("/api/alertas?limite=3")
+    assert respuesta.status_code == 200
+    alertas = respuesta.json()
+    assert alertas and alertas[0]["anden"] == 2
+    assert alertas == api.simulador.alertas_urgentes(3)
 
-def test_avanzar_suma_un_minuto():
-    """POST /api/avanzar mueve el reloj un minuto y devuelve el estado nuevo."""
-    antes = client.get("/api/estado").json()["minuto"]
 
+def test_esperas_es_lo_mismo_que_el_simulador():
+    avanzar(200)
+    r = client.get("/api/esperas?minimo=1&limite=5").json()
+    assert r == api.simulador.consultar_esperas(1, 5)
+    assert r["minimo_minutos"] == 1 and len(r["registros"]) <= 5
+
+
+def test_sector_es_lo_mismo_que_el_simulador():
+    avanzar(530)
+    r = client.get("/api/sector?desde=0&hasta=12").json()
+    assert r == api.simulador.consultar_sector(0, 12)
+    assert r["andenes_pendientes"] >= 1 and r["mas_critico"]["anden"] == 2
+    assert client.get("/api/estado").json()["andenes_pendientes"] >= 1
+
+
+@pytest.mark.parametrize("ruta", [
+    "/api/alertas?limite=-1",
+    "/api/esperas?minimo=-5",
+    "/api/esperas?minimo=1&limite=-1",
+    "/api/sector?desde=8&hasta=3",                 # invertido
+    "/api/sector?desde=5&hasta=20",                # sentidos distintos
+    "/api/sector?desde=0&hasta=40",                # andén que no existe
+])
+def test_parametros_invalidos_responden_400_con_el_mensaje_del_simulador(ruta):
+    respuesta = client.get(ruta)
+    assert respuesta.status_code == 400
+    assert respuesta.json()["detail"]                 # el texto viene del ValueError
+
+
+@pytest.mark.parametrize("ruta", ["/api/alertas?limite=abc", "/api/esperas?minimo=dos", "/api/sector?desde=0"])
+def test_parametros_que_no_son_enteros_los_rechaza_fastapi(ruta):
+    assert client.get(ruta).status_code == 422
+
+
+# --- Órdenes (POST) ----------------------------------------------------------
+
+def test_avanzar_suma_un_tick_de_10_segundos():
     respuesta = client.post("/api/avanzar")
-
     assert respuesta.status_code == 200
-    assert respuesta.json()["minuto"] == antes + 1
-    # Lo que devuelve es exactamente el estado del Simulador después del tick
-    assert respuesta.json() == simulador.estado()
+    assert (respuesta.json()["minuto"], respuesta.json()["hora"]) == (1, "05:30:10")
+    assert respuesta.json() == api.simulador.estado()
 
 
-def test_pausar_detiene_el_reloj():
-    """Con la simulación en pausa, avanzar no cambia el minuto."""
-    respuesta = client.post("/api/pausar")
+def test_pausar_detiene_el_reloj_y_reanudar_lo_mueve():
+    assert client.post("/api/pausar").json()["en_pausa"] is True
+    assert client.post("/api/avanzar").json()["minuto"] == 0
+    assert client.post("/api/reanudar").json()["en_pausa"] is False
+    assert client.post("/api/avanzar").json()["minuto"] == 1
+
+
+def test_atender_sin_alertas_responde_409():
+    respuesta = client.post("/api/atender")
+    assert respuesta.status_code == 409
+    assert "alertas" in respuesta.json()["detail"]
+    assert len(client.get("/api/estado").json()["buses"]) == 46
+
+
+def test_atender_despacha_un_expreso_hacia_la_alerta_mas_urgente():
+    avanzar(530)
+    respuesta = client.post("/api/atender")
     assert respuesta.status_code == 200
-    assert respuesta.json()["en_pausa"] is True
-
-    minuto_en_pausa = respuesta.json()["minuto"]
-    despues = client.post("/api/avanzar").json()
-    assert despues["minuto"] == minuto_en_pausa
-
-    client.post("/api/reanudar")   # se deja como estaba, para las demás pruebas
-
-
-def test_reanudar_vuelve_a_mover_el_reloj():
-    """Después de pausar y reanudar, avanzar vuelve a sumar un minuto."""
-    client.post("/api/pausar")
-
-    respuesta = client.post("/api/reanudar")
-    assert respuesta.status_code == 200
-    assert respuesta.json()["en_pausa"] is False
-
-    antes = respuesta.json()["minuto"]
-    assert client.post("/api/avanzar").json()["minuto"] == antes + 1
+    r = respuesta.json()
+    assert set(r) == {"bus", "anden_destino", "estado"}
+    assert r["anden_destino"] == 2 and r["bus"] == 46
+    bus = r["estado"]["buses"][46]
+    assert bus["expreso"] is True and bus["anden_destino"] == 2 and bus["en_transito"] is True
+    assert r["estado"]["ultima_accion"] == "despachar_bus"
 
 
-def test_agregar_bus_suma_un_bus():
-    """POST /api/agregar-bus devuelve el estado (no el Bus) con un bus más."""
-    antes = len(client.get("/api/estado").json()["buses"])
-
-    respuesta = client.post("/api/agregar-bus")
-
-    assert respuesta.status_code == 200
-    assert len(respuesta.json()["buses"]) == antes + 1
-
-    client.post("/api/deshacer")   # se quita el bus, para las demás pruebas
-
-
-def test_deshacer_quita_el_bus_agregado():
-    """
-    Agregar un bus y deshacer SEGUIDOS (sin avanzar en medio, así el bus nuevo
-    no alcanza a subir pasajeros) deja la flota como estaba.
-    """
-    antes = len(client.get("/api/estado").json()["buses"])
-    client.post("/api/agregar-bus")
-
+def test_atender_y_deshacer_quita_el_expreso():
+    avanzar(530)
+    client.post("/api/atender")
     respuesta = client.post("/api/deshacer")
-
     assert respuesta.status_code == 200
     assert set(respuesta.json()) == {"mensaje", "estado"}
-    assert respuesta.json()["mensaje"] == "Se quitó el último bus agregado"
-    assert len(respuesta.json()["estado"]["buses"]) == antes
+    assert respuesta.json()["mensaje"] == "Se deshizo el último despacho"
+    assert len(respuesta.json()["estado"]["buses"]) == 46
 
 
 def test_deshacer_devuelve_el_mensaje_del_simulador():
-    """
-    El mensaje no lo arma la API: es el texto que devuelve Simulador.deshacer().
-    Deshacer una pausa reanuda la simulación y lo dice.
-    """
     client.post("/api/pausar")
-
     respuesta = client.post("/api/deshacer").json()
-
     assert respuesta["mensaje"] == "Se reanudó la simulación"
     assert respuesta["estado"]["en_pausa"] is False
+
+
+def test_deshacer_sin_acciones_devuelve_null():
+    assert client.post("/api/deshacer").json()["mensaje"] is None
+
+
+def test_reiniciar_la_tarde():
+    avanzar(10)
+    respuesta = client.post("/api/reiniciar", json={"escenario": "tarde"})
+    assert respuesta.status_code == 200
+    e = respuesta.json()
+    assert (e["escenario"], e["hora"], e["minuto"], len(e["buses"])) == ("tarde", "17:00:00", 0, 52)
+    assert client.get("/api/ruta").json()["escenario"] == "tarde"
+
+
+def test_reiniciar_crea_un_simulador_nuevo_y_reproducible():
+    viejo = api.simulador
+    avanzar(20)
+    a = client.get("/api/estado").json()
+    client.post("/api/reiniciar")
+    assert api.simulador is not viejo and api.simulador.esperas.esta_vacio()
+    avanzar(20)
+    assert client.get("/api/estado").json() == a          # misma semilla, misma simulación
+
+
+def test_reiniciar_con_escenario_desconocido_responde_400_y_no_cambia_nada():
+    avanzar(3)
+    antes = api.simulador
+    respuesta = client.post("/api/reiniciar", json={"escenario": "noche"})
+    assert respuesta.status_code == 400
+    assert api.simulador is antes and client.get("/api/estado").json()["minuto"] == 3
+
+
+def test_agregar_bus_ya_no_existe():
+    """Se reemplazó por /api/atender (el despacho desde el portal más cercano)."""
+    assert client.post("/api/agregar-bus").status_code in (404, 405)
 
 
 def test_get_a_una_ruta_post_no_hace_nada():
     """
     La barra del navegador siempre pide con GET. Como /api/avanzar solo acepta
-    POST, la petición la termina atendiendo la web montada en "/", que busca un
-    archivo "api/avanzar", no lo encuentra y responde 404. Lo importante: un
-    GET nunca ejecuta la acción (el reloj no se mueve). Por eso los POST se
-    prueban en /docs.
+    POST, la petición la atiende la web montada en "/", que responde 404 sin
+    ejecutar nada: el reloj no se mueve.
     """
-    antes = client.get("/api/estado").json()["minuto"]
-
     respuesta = client.get("/api/avanzar")
-
     assert respuesta.status_code == 404
-    assert client.get("/api/estado").json()["minuto"] == antes
+    assert client.get("/api/estado").json()["minuto"] == 0
+
+
+# --- Simulacro de colapso y saltos de tiempo ------------------------------------
+
+def test_avanzar_varios_ticks_de_una_vez():
+    r = client.post("/api/avanzar?ticks=90")
+    assert r.status_code == 200 and (r.json()["minuto"], r.json()["hora"]) == (90, "05:45:00")
+
+
+@pytest.mark.parametrize("ticks", [0, -3, 1081])
+def test_avanzar_con_ticks_invalidos_responde_400(ticks):
+    assert client.post(f"/api/avanzar?ticks={ticks}").status_code == 400
+    assert client.get("/api/estado").json()["minuto"] == 0
+
+
+def test_reiniciar_con_la_mitad_de_la_flota():
+    r = client.post("/api/reiniciar", json={"escenario": "manana", "porcentaje_flota": 50})
+    assert r.status_code == 200 and len(r.json()["buses"]) == 23
+    assert client.get("/api/ruta").json()["porcentaje_flota"] == 50
+
+
+def test_reiniciar_con_porcentaje_invalido_responde_400():
+    antes = api.simulador
+    assert client.post("/api/reiniciar", json={"porcentaje_flota": 0}).status_code == 400
+    assert api.simulador is antes
+

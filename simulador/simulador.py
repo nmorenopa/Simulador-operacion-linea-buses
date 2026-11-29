@@ -240,6 +240,7 @@ class Simulador:
         # Datos del escenario (el diccionario solo se LEE aquí; no se guarda)
         datos_escenario = ruta["escenarios"][escenario] if escenario is not None else None
         self.escenario = escenario
+        self.porcentaje_flota = 100        # desde_ruta lo cambia en un simulacro de colapso
         self.hora_inicio = segundos_inicio(datos_escenario["hora_inicio"]) if datos_escenario else None
         self.tope_flota = datos_escenario["tope_flota"] if datos_escenario else None
 
@@ -281,7 +282,8 @@ class Simulador:
       numero_buses: int | None = None,
       tasa_llegada: float | None = None,
       intentos_llegada: int = INTENTOS_POR_TICK_RUTA,
-      segundos_por_tick: int = SEGUNDOS_POR_TICK_RUTA
+      segundos_por_tick: int = SEGUNDOS_POR_TICK_RUTA,
+      porcentaje_flota: int = 100
     ) -> "Simulador":
         """
         Constructor alternativo: crea una simulación sobre la ruta real.
@@ -296,24 +298,35 @@ class Simulador:
 
         Con escenario=None (ruta paso a paso) hay que dar numero_buses y tasa_llegada.
 
+        porcentaje_flota (1 a 100, por defecto 100) es un SIMULACRO: arranca el escenario
+        con esa parte de su flota base (por ejemplo 50 = la mitad, como si faltaran buses),
+        redondeando y con mínimo 1 bus. El reparto por sentido y el tope no cambian. Sirve
+        para ver un colapso y cómo responden la cola de alertas y el despacho.
+
         Uso:
             from simulador.ruta import cargar_ruta
             sim = Simulador.desde_ruta(cargar_ruta(), "tarde", semilla=42)
         """
+        if isinstance(porcentaje_flota, bool) or not isinstance(porcentaje_flota, int) or not (1 <= porcentaje_flota <= 100):
+            raise ValueError("El porcentaje de flota debe ser un entero entre 1 y 100")
         if escenario is not None:
             if escenario not in ruta["escenarios"]:
                 raise ValueError(f"Escenario '{escenario}' desconocido: use uno de {list(ruta['escenarios'])}")
             if numero_buses is None:
-                numero_buses = ruta["escenarios"][escenario]["flota_base"]
+                base = ruta["escenarios"][escenario]["flota_base"]
+                # Redondeo solo con enteros (base * porcentaje / 100), con mínimo 1 bus
+                numero_buses = max(1, (2 * base * porcentaje_flota + 100) // 200)
         elif numero_buses is None or tasa_llegada is None:
             raise ValueError("Sin escenario hay que dar numero_buses y tasa_llegada")
 
         datos = ruta["global"]
-        return cls(
+        simulador = cls(
             ruta["num_andenes"], numero_buses, datos["capacidad_bus"], tasa_llegada,
             datos["probabilidad_prioritario"], semilla, intentos_llegada, segundos_por_tick,
             ruta=ruta, escenario=escenario,
         )
+        simulador.porcentaje_flota = porcentaje_flota
+        return simulador
 
     # ------------------------------------------------------------
     # Motor de la simulación
@@ -371,6 +384,18 @@ class Simulador:
 
         self._registrar_estadisticas()
         self.minuto += 1
+
+    def avanzar_ticks(self, cantidad: int) -> None:
+        """
+        Avanza `cantidad` ticks seguidos (por ejemplo 90 = 15 minutos simulados), para
+        saltar rápido al pico. Es exactamente lo mismo que llamar avanzar_tick() esa
+        cantidad de veces. O(cantidad * costo de un tick).
+        Lanza ValueError si cantidad no es un entero entre 1 y 1080 (3 horas).
+        """
+        if isinstance(cantidad, bool) or not isinstance(cantidad, int) or not (1 <= cantidad <= 1080):
+            raise ValueError("La cantidad de ticks debe ser un entero entre 1 y 1080")
+        for _ in range(cantidad):
+            self.avanzar_tick()
 
     # ------------------------------------------------------------
     # Métodos del operador (públicos: los usa la API)
@@ -527,7 +552,8 @@ class Simulador:
             escenario: "manana", "tarde" o None.
             en_pausa: si la simulación está detenida.
             paradas: por cada una, id, nombre, esperando, prioritarios (cuántos de
-                los que esperan son prioritarios) y sentido ("B", "F" o None).
+                los que esperan son prioritarios), sentido ("B", "F" o None) y
+                severidad (esperando / capacidad del bus).
             buses: por cada uno, id, parada (el andén donde está o del que salió),
                 pasajeros, capacidad, ocupacion, servicio ("B28", "F28" o None),
                 en_transito, ticks_restantes y duracion_tramo (0 en estación) y
@@ -551,6 +577,8 @@ class Simulador:
                 "esperando": parada.esperando(),
                 "prioritarios": parada.prioritarios_esperando,
                 "sentido": parada.sentido,
+                # Para colorear el andén en el mapa sin que el JS calcule nada
+                "severidad": self._severidad(parada),
             })
 
         buses = []
@@ -635,6 +663,39 @@ class Simulador:
             "ocupacion_promedio": ocupacion_promedio,
             "buses": self.buses.tamano(),
         }
+
+    def ruta(self) -> dict:
+        """
+        Geometría de la ruta, para que la web dibuje el mapa UNA vez al cargar. O(P).
+
+        Devuelve un diccionario con:
+            numero_ruta ("28" o None), escenario, segundos_por_tick, umbral_saturacion;
+            andenes: por cada uno id, nombre, sentido, lat, lon, tipo y es_portal;
+            tramos: por cada uno desde, hasta, ticks y segundos (ticks * segundos_por_tick,
+                es decir, lo que de verdad tarda en la simulación tras redondear a ticks).
+        En el modo genérico lat, lon, tipo y sentido valen None.
+        """
+        P = self.paradas.tamano()
+        andenes = []
+        tramos = []
+        for i in range(P):
+            parada = self.paradas.posicion(i)
+            andenes.append({
+                "id": parada.id,
+                "nombre": parada.nombre,
+                "sentido": parada.sentido,
+                "lat": parada.lat,
+                "lon": parada.lon,
+                "tipo": parada.tipo,
+                "es_portal": parada.tipo in ("salida_portal", "llegada_portal"),
+            })
+            ticks = self.tramos.posicion(i)
+            tramos.append({"desde": i, "hasta": (i + 1) % P, "ticks": ticks,
+                           "segundos": ticks * self.segundos_por_tick})
+        return {"numero_ruta": self.numero_ruta, "escenario": self.escenario,
+                "segundos_por_tick": self.segundos_por_tick, "umbral_saturacion": UMBRAL_SATURACION,
+                "porcentaje_flota": self.porcentaje_flota,
+                "andenes": andenes, "tramos": tramos}
 
     def consultar_esperas(self, minimo: int, limite: int)-> dict:
         """
@@ -861,7 +922,8 @@ class Simulador:
             else:
                 pasajeros_hora = datos_escenario["tasas_llegada"][anden["id"]]["pasajeros_por_hora"]
                 tasa = self._probabilidad_por_intento(pasajeros_hora)
-            self.paradas.agregaralfinal(Parada(anden["id"], anden["nombre"], tasa, anden["sentido"]))
+            self.paradas.agregaralfinal(Parada(anden["id"], anden["nombre"], tasa, anden["sentido"],
+                                               anden["lat"], anden["lon"], anden["tipo"]))
 
     def _probabilidad_por_intento(self, pasajeros_por_hora: float) -> float:
         """

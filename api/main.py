@@ -1,20 +1,26 @@
 """
-Capa 3: la API (la "ventanilla" del simulador).
+Capa 2: la API (la "ventanilla" del simulador).
 
-Esta capa SOLO traduce: recibe una petición del navegador, llama a un método
+Esta capa SOLO traduce: recibe una petición del navegador, llama a UN método
 del Simulador y devuelve su resultado como JSON. Aquí nunca va lógica de
 negocio (si aparece un "if" sobre buses o pasajeros, está en el lugar
-equivocado: eso pertenece a simulador/).
+equivocado: eso pertenece a simulador/). Lo único que hace además es
+traducir los errores del Simulador (ValueError) a errores HTTP (4xx).
 
-Endpoints actuales:
-    GET  /api/salud        -> comprueba que navegador, servidor y Python se hablan.
-    GET  /api/estado       -> Simulador.estado()   (foto del momento, para dibujar)
-    GET  /api/reporte      -> Simulador.reporte()  (resumen con promedios)
-    POST /api/avanzar      -> Simulador.avanzar_tick()  y devuelve el estado
-    POST /api/pausar       -> Simulador.pausar()        y devuelve el estado
-    POST /api/reanudar     -> Simulador.reanudar()      y devuelve el estado
-    POST /api/agregar-bus  -> Simulador.agregar_bus()   y devuelve el estado
-    POST /api/deshacer     -> Simulador.deshacer()      y devuelve mensaje + estado
+Endpoints:
+    GET  /api/salud             -> comprueba que navegador, servidor y Python se hablan
+    GET  /api/estado            -> Simulador.estado()      (foto del momento, para dibujar)
+    GET  /api/reporte           -> Simulador.reporte()     (resumen con promedios)
+    GET  /api/ruta              -> Simulador.ruta()        (andenes y tramos; se pide una vez)
+    GET  /api/alertas?limite=N  -> Simulador.alertas_urgentes(N)        (montículo)
+    GET  /api/esperas?minimo=N  -> Simulador.consultar_esperas(N, ...)  (AVL)
+    GET  /api/sector?desde&hasta-> Simulador.consultar_sector(...)      (árbol de segmentos)
+    POST /api/avanzar?ticks=N   -> Simulador.avanzar_ticks(N) y devuelve el estado (N = 1 por defecto)
+    POST /api/pausar            -> Simulador.pausar()        y devuelve el estado
+    POST /api/reanudar          -> Simulador.reanudar()      y devuelve el estado
+    POST /api/atender           -> Simulador.atender()       y devuelve el despacho + estado
+    POST /api/deshacer          -> Simulador.deshacer()      y devuelve mensaje + estado
+    POST /api/reiniciar         -> crea un Simulador nuevo (escenario y, opcional, porcentaje de flota)
 
 Cómo arrancarla (desde la raíz del proyecto, con el .venv activo):
     fastapi dev
@@ -33,14 +39,20 @@ import threading
 # Path: para armar rutas de carpetas sin preocuparnos por "/" o "\".
 from pathlib import Path
 
-# FastAPI: la clase que representa toda nuestra aplicación web.
-from fastapi import FastAPI
+# FastAPI: la aplicación web. HTTPException: la forma de responder con un
+# error HTTP (por ejemplo 400) en vez de un 200.
+from fastapi import FastAPI, HTTPException
 
 # StaticFiles: sirve archivos "tal cual" (html, css, js, imágenes).
 from fastapi.staticfiles import StaticFiles
 
-# Simulador: la capa 2. La API (capa 3) solo conoce la capa de abajo; nunca
+# BaseModel (de Pydantic, que viene con FastAPI): describe la forma del JSON
+# que llega en el cuerpo de un POST. FastAPI lo valida solo.
+from pydantic import BaseModel
+
+# La capa de abajo: el Simulador y el cargador de la ruta real. La API nunca
 # importa nada de estructuras/ directamente.
+from simulador.ruta import cargar_ruta
 from simulador.simulador import Simulador
 
 
@@ -49,8 +61,6 @@ from simulador.simulador import Simulador
 # Path(__file__) es la ubicación de ESTE archivo (api/main.py).
 # .resolve() la vuelve una ruta completa; .parent sube una carpeta (a api/)
 # y el segundo .parent sube otra (a la raíz del proyecto).
-# Así encontramos web/ sin importar desde qué carpeta se lance el comando
-# (es la misma idea que usaba app.py para encontrar sus imágenes).
 CARPETA_PROYECTO = Path(__file__).resolve().parent.parent
 CARPETA_WEB = CARPETA_PROYECTO / "web"
 
@@ -61,38 +71,36 @@ CARPETA_WEB = CARPETA_PROYECTO / "web"
 # title y description se muestran en la página automática /docs.
 app = FastAPI(
     title="Simulador TransMilenio",
-    description="API del simulador Portal Américas ↔ Portal Norte (Fase 2).",
+    description="API del simulador de la ruta B28/F28, Portal Américas ↔ Portal Norte (Fase 2).",
 )
 
 
 # --- 4. El único Simulador en memoria ---------------------------------------
 
-# Por ahora usamos los mismos valores que la versión Tkinter (legacy/app.py),
-# con 8 paradas genéricas. Cuando el Simulador se adapte a las estaciones
-# reales (Bloque 2), lo único que cambia en la API es esta parte.
-NUMERO_PARADAS = 8
-NUMERO_BUSES = 5
-CAPACIDAD_BUS = 10
-TASA_LLEGADA = 0.5              # probabilidad de que llegue un pasajero en cada sorteo
-PROBABILIDAD_PRIORITARIO = 0.5
-INTENTOS_LLEGADA = 3            # sorteos por parada y minuto: llegan de 0 a 3 pasajeros
+# La ruta real se lee UNA vez del archivo datos/ruta_fb28.json (y se valida).
+RUTA = cargar_ruta()
+ESCENARIO_INICIAL = "manana"
 SEMILLA = 42                    # con la misma semilla, la simulación se repite igual
 
-# Esta variable se crea UNA sola vez, cuando el servidor carga este archivo, y
-# todas las peticiones de todos los navegadores usan el mismo objeto. Por eso
-# el estado se conserva entre una petición y la siguiente: es "el" simulador.
+
+def crear_simulador(escenario: str, semilla: int | None, porcentaje_flota: int = 100) -> Simulador:
+    """
+    Crea un Simulador sobre la ruta real con el escenario pedido. Todo lo demás
+    (flota, tasas, tramos, reloj de 10 s) lo decide Simulador.desde_ruta: aquí
+    no se elige ningún número del modelo. porcentaje_flota < 100 es el simulacro de
+    colapso. Lanza ValueError si el escenario o el porcentaje no son válidos.
+    """
+    return Simulador.desde_ruta(RUTA, escenario, semilla=semilla, porcentaje_flota=porcentaje_flota)
+
+
+# Esta variable vive mientras el servidor esté encendido y todas las peticiones
+# de todos los navegadores usan el mismo objeto: es "el" simulador. Solo
+# /api/reiniciar la reemplaza por uno nuevo (con un AVL, un montículo y un
+# árbol de segmentos nuevos).
 #
 # Ojo: vive en la memoria del servidor. Si el servidor se reinicia (con
-# "fastapi dev" pasa cada vez que se guarda un archivo), vuelve al minuto 0.
-simulador = Simulador(
-    numero_paradas=NUMERO_PARADAS,
-    numero_buses=NUMERO_BUSES,
-    capacidad_bus=CAPACIDAD_BUS,
-    tasa_llegada=TASA_LLEGADA,
-    probabilidad_prioritario=PROBABILIDAD_PRIORITARIO,
-    semilla=SEMILLA,
-    intentos_llegada=INTENTOS_LLEGADA,
-)
+# "fastapi dev" pasa cada vez que se guarda un archivo), vuelve al tick 0.
+simulador = crear_simulador(ESCENARIO_INICIAL, SEMILLA)
 
 # El candado: como la llave del baño de una tienda. FastAPI atiende las
 # funciones "def" con un grupo de hilos (threadpool), así que dos peticiones
@@ -105,6 +113,16 @@ simulador = Simulador(
 # ver_estado()), porque ese también pide la llave y el hilo se quedaría
 # esperando para siempre una llave que él mismo tiene.
 candado = threading.Lock()
+
+
+def error_http(error: ValueError, codigo: int = 400) -> HTTPException:
+    """
+    Traduce un ValueError del Simulador a un error HTTP con su mismo mensaje.
+    400 = la petición trae datos inválidos; 409 = la orden no se puede cumplir
+    en el estado actual (por ejemplo, no hay alertas que atender).
+    El texto lo decide el Simulador; la API solo lo entrega.
+    """
+    return HTTPException(status_code=codigo, detail=str(error))
 
 
 # --- 5. Endpoints (SIEMPRE antes del mount del paso 6) ----------------------
@@ -129,8 +147,9 @@ def salud():
 @app.get("/api/estado")
 def ver_estado():
     """
-    Foto del momento: minuto, pausa, paradas, buses, eventos del último minuto
-    e historial. Es lo que la web usa para dibujar. O(P + B).
+    Foto del momento: hora, pausa, andenes, buses (en estación o en tránsito,
+    expresos), eventos del último tick, andenes pendientes e historial. Es lo
+    que la web usa para dibujar. O(P + B).
     """
     with candado:
         return simulador.estado()
@@ -140,10 +159,63 @@ def ver_estado():
 def ver_reporte():
     """
     Resumen de lo ocurrido: pasajeros generados, abordados y esperando,
-    espera promedio y ocupación promedio. O(P + T).
+    espera promedio (minutos) y ocupación promedio. O(P + T).
     """
     with candado:
         return simulador.reporte()
+
+
+@app.get("/api/ruta")
+def ver_ruta():
+    """
+    Andenes (con coordenadas) y tramos (en ticks y segundos) de la ruta. La web
+    lo pide una sola vez al cargar, y otra vez después de reiniciar. O(P).
+    """
+    with candado:
+        return simulador.ruta()
+
+
+@app.get("/api/alertas")
+def ver_alertas(limite: int = 5):
+    """
+    Las `limite` alertas válidas más urgentes, sin atenderlas (montículo de
+    máximos). Por dentro saca y reinserta las mismas alertas: es una lectura
+    lógicamente pura, y por eso también va dentro del candado.
+    "?limite=abc" lo rechaza FastAPI (422); un límite negativo, el Simulador (400).
+    """
+    with candado:
+        try:
+            return simulador.alertas_urgentes(limite)
+        except ValueError as error:
+            raise error_http(error)
+
+
+@app.get("/api/esperas")
+def ver_esperas(minimo: int = 10, limite: int = 20):
+    """
+    ¿Quiénes esperaron `minimo` minutos o más, y dónde? (índice AVL). Devuelve el
+    resumen por andén y prioridad, y hasta `limite` registros, los peores primero.
+    La conversión de minutos a ticks la hace el Simulador, no la API.
+    """
+    with candado:
+        try:
+            return simulador.consultar_esperas(minimo, limite)
+        except ValueError as error:
+            raise error_http(error)
+
+
+@app.get("/api/sector")
+def ver_sector(desde: int, hasta: int):
+    """
+    Panorama de un sector del corredor (árbol de segmentos): cuántos andenes
+    están pendientes y cuál es el más crítico. Los dos andenes deben ser del
+    mismo sentido y desde <= hasta (la web ordena los dos ids antes de llamar).
+    """
+    with candado:
+        try:
+            return simulador.consultar_sector(desde, hasta)
+        except ValueError as error:
+            raise error_http(error)
 
 
 # --- Endpoints POST: CAMBIAN la simulación ---
@@ -155,14 +227,17 @@ def ver_reporte():
 # nada (lo comprueba test_get_a_una_ruta_post_no_hace_nada). Se prueban en /docs.
 
 @app.post("/api/avanzar")
-def avanzar():
+def avanzar(ticks: int = 1):
     """
-    Simula un minuto (si está en pausa, no pasa nada) y devuelve el estado.
-    Es el "reloj": la web lo llama una y otra vez. Cuesta lo que cueste
-    avanzar_tick() (ver su docstring en simulador.py) más O(P + B) del estado.
+    Simula `ticks` ticks (por defecto 1 = 10 s; si está en pausa, no pasa nada) y
+    devuelve el estado. Es el "reloj": la web lo llama una y otra vez. Con ?ticks=90
+    salta 15 minutos (botón "+15 min"). Fuera de 1 a 1080, el Simulador responde 400.
     """
     with candado:
-        simulador.avanzar_tick()
+        try:
+            simulador.avanzar_ticks(ticks)
+        except ValueError as error:
+            raise error_http(error)
         return simulador.estado()
 
 
@@ -182,17 +257,27 @@ def reanudar():
         return simulador.estado()
 
 
-@app.post("/api/agregar-bus")
-def agregar_bus():
+@app.post("/api/atender")
+def atender():
     """
-    Agrega un bus (arranca en la parada más llena) y devuelve el estado.
-    No se devuelve el Bus que retorna agregar_bus(): su ColaCircular es un
-    ciclo de nodos y el conversor a JSON daría vueltas sin fin (RecursionError).
-    O(P + B).
+    Botón "Atender": despacha un bus expreso hacia el andén de la alerta válida
+    más urgente (reemplaza a /api/agregar-bus de la Fase 1). Devuelve el id del
+    bus, su andén destino y el estado.
+
+    No se devuelve el objeto Bus: su ColaCircular es un ciclo de nodos y el
+    conversor a JSON daría vueltas sin fin. Si no hay alertas válidas o la flota
+    llegó a su tope, responde 409 (Conflicto) con el mensaje del Simulador.
     """
     with candado:
-        simulador.agregar_bus()
-        return simulador.estado()
+        try:
+            bus = simulador.atender()
+        except ValueError as error:
+            raise error_http(error, 409)
+        return {
+            "bus": bus.id,
+            "anden_destino": bus.anden_destino,
+            "estado": simulador.estado(),
+        }
 
 
 @app.post("/api/deshacer")
@@ -204,13 +289,45 @@ def deshacer():
     """
     with candado:
         # El texto lo decide el Simulador (también cuando se niega, por
-        # ejemplo si el último bus agregado lleva pasajeros): la API solo lo
+        # ejemplo si el bus despachado ya subió pasajeros): la API solo lo
         # guarda en una variable y lo entrega tal cual.
         mensaje = simulador.deshacer()
         return {
             "mensaje": mensaje,
             "estado": simulador.estado(),
         }
+
+
+class PedidoReinicio(BaseModel):
+    """
+    Cuerpo JSON de /api/reiniciar, por ejemplo {"escenario": "tarde"} o
+    {"escenario": "manana", "porcentaje_flota": 50} (simulacro de colapso).
+    Todos los campos son opcionales: sin cuerpo se reinicia la mañana con la semilla 42.
+    """
+    escenario: str = ESCENARIO_INICIAL
+    semilla: int | None = SEMILLA
+    porcentaje_flota: int = 100
+
+
+@app.post("/api/reiniciar")
+def reiniciar(pedido: PedidoReinicio | None = None):
+    """
+    Reemplaza el Simulador por uno nuevo, en el tick 0 del escenario pedido, y
+    devuelve el estado. Escenario desconocido: 400 y el simulador no cambia.
+
+    "global simulador" le dice a Python que vamos a cambiar la variable del
+    módulo (la que usan todos los endpoints), no a crear una local.
+    """
+    global simulador
+    if pedido is None:
+        pedido = PedidoReinicio()
+    with candado:
+        try:
+            nuevo = crear_simulador(pedido.escenario, pedido.semilla, pedido.porcentaje_flota)
+        except ValueError as error:
+            raise error_http(error)
+        simulador = nuevo
+        return simulador.estado()
 
 
 # --- 6. Servir la página web (SIEMPRE AL FINAL) -----------------------------

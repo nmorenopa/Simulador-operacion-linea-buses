@@ -18,8 +18,9 @@ a la siguiente sin agotar la actual. Detalle y estado en `docs/contexto_fase2.md
 3. **Implementar ese uso** en `simulador/` (el cambio principal se ve en `simulador.py`). Cerrada el 28-nov
    (bloques A–E: AVL, datos reales, motor por ticks, montículo y árbol de segmentos; ver `docs/registro_uso_ia.md`).
    Por piezas pequeñas, con aprobación de Nicolás antes de tocar `simulador/` o `api/`.
-4. **API completa**: todos los GET y POST que pida el alcance, enrutamiento listo. ← **estamos aquí**.
-5. **Interfaz web** profesional (HTML + CSS + JS). Aquí la IA hace la mayor parte, ajustando el
+4. **API completa**: todos los GET y POST que pida el alcance, enrutamiento listo. Cerrada el 28-nov
+   (13 endpoints sobre la ruta real; ver el docstring de `api/main.py`).
+5. **Interfaz web** profesional (HTML + CSS + JS). Primera versión completa el 28-nov (pasos 1–5). ← **estamos aquí** (ajustes). Aquí la IA hace la mayor parte, ajustando el
    alcance con las ideas del equipo.
 - En cada etapa: pruebas con pytest para las capas 1 y 2; para la capa 3, evaluar Playwright.
 

@@ -482,7 +482,7 @@ pytest de las capas 1 y 2; para la capa 3 se evalúa Playwright.
 | 1 | Implementar de cero, como TDA y con lo visto en clase, cada estructura nueva (montículo, AVL, árbol de segmentos) | 1 | Equipo (IA revisa y prueba) | Lista; ajustes menores si una decisión posterior lo pide |
 | 2 | Definir el uso y la aplicación de cada estructura nueva, con justificación, **sin quitar** ninguna estructura lineal de la Fase 1 | 1 | Equipo; la IA opina cuando se le pida | **Usos cerrados el 28-nov** (AVL, montículo y árbol de segmentos; ver §3.4–§3.6) |
 | 3 | Implementar ese uso en `simulador/`; el cambio principal se refleja en `simulador.py` | 1 | Equipo / Nicolás en `simulador.py` (IA guía y revisa) | **Cerrada** (28-nov): bloques A–E, 700 pruebas |
-| 4 | Configurar la API: todos los GET y POST del alcance, endpoints y enrutamiento | 2 | Nicolás con guía de la IA | Parcial (A1 y A2 hechos con la Fase 1 del simulador) |
+| 4 | Configurar la API: todos los GET y POST del alcance, endpoints y enrutamiento | 2 | Nicolás con guía de la IA; la IA la completó con su aval | **Cerrada** (28-nov): 13 endpoints sobre la ruta real, 33 pruebas |
 | 5 | Interfaz web profesional (HTML, CSS, JS), ajustando el alcance a lo que el equipo imagina | 3 | IA en gran parte, con el equipo | Pendiente (solo esqueleto) |
 
 El cronograma anterior por "Bloques" (17–28 nov) queda como historia en `plan_preparacion.md`.
