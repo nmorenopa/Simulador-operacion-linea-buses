@@ -57,8 +57,8 @@ def test_estado_responde_con_las_claves_esperadas():
 
     assert respuesta.status_code == 200
     assert set(respuesta.json()) == {
-        "minuto", "en_pausa", "paradas", "buses",
-        "eventos", "historial", "ultima_accion",
+        "minuto", "hora", "escenario", "en_pausa", "paradas", "buses",
+        "eventos", "andenes_pendientes", "historial", "ultima_accion",
     }
 
 

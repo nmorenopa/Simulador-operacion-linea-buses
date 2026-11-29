@@ -3,6 +3,10 @@ from estructuras.arreglo_dinamico import ArregloDinamico
 from simulador.pasajero import Pasajero, NIVELES_PRIORIDAD
 from simulador.bus import Bus
 
+# Sentidos de la ruta FB28 (contexto_fase2.md §3.3.1): "B" va hacia Portal Norte (B28)
+# y "F" hacia Portal Américas (F28). La letra del bus se deduce del sentido del andén.
+SENTIDOS = ("B", "F")
+
 
 class Parada:
     """
@@ -19,6 +23,8 @@ class Parada:
     Atributos:
         id: identificador de la parada (su posición en la ruta).
         nombre: nombre para mostrar.
+        sentido: "B" o "F" si la parada es un andén de la ruta real (estación + sentido);
+            None en el modo genérico de la Fase 1 (paradas sin sentido).
         tasa_llegada: probabilidad (entre 0 y 1) de que llegue un pasajero cada minuto.
         fila: ColaPrioridad con los pasajeros que esperan, ordenados por prioridad.
         total_llegados: pasajeros que han llegado a esta parada.
@@ -29,16 +35,23 @@ class Parada:
         (la interfaz lo usa para dibujar la fila sin recorrerla).
     """
 
-    def __init__(self, id: int, nombre: str, tasa_llegada: float)->None:
+    def __init__(self, id: int, nombre: str, tasa_llegada: float, sentido: str | None = None)->None:
         """
         Crea una parada sin pasajeros. O(1).
-        Lanza ValueError si la tasa de llegada no está entre 0 y 1.
+
+        sentido es opcional y va al final para no cambiar las llamadas que ya existen.
+
+        Lanza ValueError si la tasa de llegada no está entre 0 y 1 o si el
+        sentido no es "B", "F" ni None.
         """
         if not 0 <= tasa_llegada <= 1:
             raise ValueError("La tasa de llegada debe estar entre 0 y 1")
+        if sentido is not None and sentido not in SENTIDOS:
+            raise ValueError("El sentido debe ser 'B', 'F' o None")
 
         self.id = id
         self.nombre = nombre
+        self.sentido = sentido
         self.tasa_llegada = tasa_llegada
         self.fila = ColaPrioridad(NIVELES_PRIORIDAD)
 

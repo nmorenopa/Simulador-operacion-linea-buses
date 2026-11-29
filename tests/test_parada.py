@@ -93,3 +93,18 @@ def test_contador_de_prioritarios_sube_al_recibir_y_baja_al_abordar():
     bus2 = bus_con_capacidad(5, p)
     p.abordar(bus2, 1)
     assert p.prioritarios_esperando == 0 and p.esperando() == 0
+
+# ---------------------------- sentido (bloque B) ----------------------------
+def test_sin_sentido_es_none_como_en_la_fase_1():
+    assert Parada(0, "Centro", 0.3).sentido is None
+
+
+@pytest.mark.parametrize("sentido", ["B", "F"])
+def test_guarda_el_sentido_del_anden(sentido):
+    assert Parada(0, "Calle 106", 0.3, sentido).sentido == sentido
+
+
+@pytest.mark.parametrize("sentido", ["b", "X", "", "B28", 1])
+def test_sentido_invalido_lanza_error(sentido):
+    with pytest.raises(ValueError):
+        Parada(0, "Calle 106", 0.3, sentido)
