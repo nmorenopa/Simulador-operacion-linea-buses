@@ -14,6 +14,10 @@ fastapi[standard]~=0.163.1
 pytest~=9.2
 httpx~=0.28.1    # TestClient lo necesita; lo dejamos explícito para no depender de [standard]
 
+# Pruebas de la web (tests/test_web.py). Una vez: python -m playwright install chromium
+# Si no está, esas pruebas se saltan.
+playwright~=1.65.2
+
 # --- Datos ---
 # Solo para regenerar la investigación: datos/investigacion/scripts/paso4_demanda.py lee el
 # Excel oficial de validaciones (F10). El simulador y la API NO lo necesitan.
