@@ -1,20 +1,20 @@
 # Instrucciones para el asistente (Claude Code)
 
 - Proyecto de Estructuras de Datos. Los estudiantes deben poder explicar TODO el código en la sustentación.
-- Contexto completo de la Fase 2 (TransMilenio, ruta FB28, Portal Américas ↔ Portal Norte): `docs/contexto_fase2.md`.
+- Contexto completo de la Fase 2 (TransMilenio, ruta FB28, Portal Américas ↔ Portal Norte): `docs/contexto.md`.
 - Responde en español, claro y cercano. Explica cada término nuevo la primera vez.
 - Trabaja por piezas pequeñas y pide confirmación antes de pasar a la siguiente.
 - Comenta el código en español, de forma didáctica.
-- Cada vez que escribas o cambies un archivo, anótalo en `docs/registro_uso_ia.md` (fecha, archivo, qué hiciste).
+- Cada trabajo hecho con IA se resume en `docs/registro_uso_ia.md`, en la fase y etapa que corresponda (texto breve, sin tabla de cambios).
 
 ## Plan de trabajo de la Fase 2 (nomenclatura de Nicolás)
 "Fase 2" = la segunda entrega del curso. Dentro de ella hay 5 **etapas**, en orden, y no se salta
-a la siguiente sin agotar la actual. Detalle y estado en `docs/contexto_fase2.md` §9.
+a la siguiente sin agotar la actual. Detalle y estado en `docs/contexto.md`.
 1. **Estructuras como TDA**, de cero, con lo visto en clase (montículo, AVL, árbol de segmentos). Lista;
    solo ajustes menores cuando una decisión de la etapa 2 o 3 lo pida.
 2. **Uso y aplicación** de cada estructura nueva, con justificación clara, sin quitar ninguna
-   estructura lineal de la Fase 1. Cerrada el 28-nov: decisiones en `docs/explicacion_estructuras.md` §2
-   y guía de implementación en `docs/contexto_fase2.md` §3.3.1, §3.5 y §3.6.
+   estructura lineal de la Fase 1. Cerrada el 28-nov: decisiones en `docs/explicacion_estructuras.md` §2 y §3
+   y reglas de diseño en `docs/contexto.md` §5.
 3. **Implementar ese uso** en `simulador/` (el cambio principal se ve en `simulador.py`). Cerrada el 28-nov
    (bloques A–E: AVL, datos reales, motor por ticks, montículo y árbol de segmentos; ver `docs/registro_uso_ia.md`).
    Por piezas pequeñas, con aprobación de Nicolás antes de tocar `simulador/` o `api/`.

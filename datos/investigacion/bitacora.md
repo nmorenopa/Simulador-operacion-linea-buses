@@ -248,7 +248,7 @@ fuente o supuestos justificados. El resumen de cada dato y supuesto está en `re
 
 ### Pendiente
 - Pasar S10, S14, S15, el retorno de 60 s y la verificación de D7 a
-  `docs/supuestos_y_datos_pendientes.md`.
+  `docs/contexto.md` §6.
 - Implementar en `simulador/` la lectura del JSON y el parámetro `escenario` (etapa 3, Nicolás).
 - Corregir en el documento de avance la descripción de las estructuras y la ref. [4].
 

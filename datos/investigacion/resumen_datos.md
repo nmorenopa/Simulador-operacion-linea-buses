@@ -1,6 +1,6 @@
 # Resumen de datos y supuestos — ruta FB28 (al 2026-11-28)
 
-Para copiar a `docs/supuestos_y_datos_pendientes.md`. Este resumen solo trae lo que trabajó esta
+Para copiar a `docs/contexto.md` §6. Este resumen solo trae lo que trabajó esta
 investigación; la definición completa de cada código está en ese documento. Las fuentes (F1…F16)
 están en `fuentes.md`. Todos los cálculos se pueden repetir con `scripts/regenerar_todo.py`.
 

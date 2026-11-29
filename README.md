@@ -10,7 +10,7 @@ El motor está en Python; la interfaz es una página web servida por una API en 
 
 ```bash
 py -3.14 -m venv .venv                      # macOS / Linux: python3 -m venv .venv
-source .venv/Scripts/activate               # activar: ver la tabla en docs/instalacion.md
+source .venv/Scripts/activate               # activar: ver la tabla en docs/manual_usuario.md
 python -m pip install -r requirements.txt
 python -m pytest
 fastapi dev
@@ -18,15 +18,15 @@ fastapi dev
 
 Luego abrir **http://127.0.0.1:8000/** (y **http://127.0.0.1:8000/docs** para la API).
 
-Paso a paso completo, para Windows, macOS y Linux: **[docs/instalacion.md](docs/instalacion.md)**.
+Paso a paso y uso de la interfaz: **[docs/manual_usuario.md](docs/manual_usuario.md)**.
 
 ## Estructura del proyecto
 
 ```
 estructuras/   Capa 1: estructuras de datos genéricas (pila, colas, arreglo dinámico…)
-simulador/     Capa 2: Pasajero, Parada, Bus, Simulador (sin web, sin dibujo)
-api/           Capa 3: FastAPI. Solo traduce peticiones a llamadas del Simulador
-web/           Capa 4: index.html, css/, js/ (lo que ve el navegador)
+simulador/     Capa 1: Pasajero, Parada, Bus, Simulador (sin web, sin dibujo)
+api/           Capa 2: FastAPI. Solo traduce peticiones a llamadas del Simulador
+web/           Capa 3: index.html, css/, js/ (lo que ve el navegador)
 datos/         JSON de la ruta (estaciones, coordenadas, sentido)
 tests/         Pruebas con pytest
 docs/          Documentación
@@ -37,12 +37,10 @@ Cada capa solo conoce la de abajo.
 
 ## Documentación
 
-- [Instalación paso a paso](docs/instalacion.md)
-- [Contexto de la Fase 2](docs/contexto_fase2.md)
-- [Descripción técnica](docs/descripcion.md)
 - [Explicación de las estructuras de datos](docs/explicacion_estructuras.md)
 - [Manual de usuario](docs/manual_usuario.md)
 - [Registro de uso de IA](docs/registro_uso_ia.md)
+- [Contexto del proyecto (para la siguiente fase)](docs/contexto.md)
 
 ## Versión anterior (Tkinter)
 
