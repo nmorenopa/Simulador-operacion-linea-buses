@@ -39,14 +39,17 @@ Plan, decisiones y estado detallado en `plan_fase3.md`.
   Explicación en `explicacion_estructuras.md` §5.
 - **Etapa 2 (uso de cada estructura), firmada el 9-dic:** resumen en §5.1 de este documento y en
   `explicacion_estructuras.md` §6.
-- **Siguiente: etapa 3**, implementar el uso en `simulador/` por bloques (A: `simulador/red.py` con
-  `cargar_red` y `validar_red`). Arranca solo con la orden de Nicolás.
+- **Etapa 3 (la red en el simulador), cerrada el 9-dic con un alcance reducido:** `simulador/red.py` (clase
+  `Red`: los tres grafos, `validar`, `itinerario`, `menos_buses`, `alcance`, `despacho` y `buscar`) y,
+  en el `Simulador`, `camino`, `alcance` y `buscar_estaciones`. Hoy la red se **consulta**; el nivel de
+  detalle sigue siendo el FB28. Los buses y pasajeros en toda la red quedan para después (`plan_fase3.md`).
+- **Siguiente: etapa 4**, los endpoints de la red. Arranca solo con la orden de Nicolás.
 
 ## 3. Arquitectura (3 capas; cada capa solo conoce la de abajo)
 
 ```
 CAPA 1  estructuras/  genéricas, no saben de buses ni pasajeros
-        simulador/    Pasajero, Parada, Bus, ruta.py y Simulador (archivo clave: simulador.py)
+        simulador/    Pasajero, Parada, Bus, ruta.py, red.py (Fase 3) y Simulador (archivo clave: simulador.py)
 CAPA 2  api/          FastAPI: solo GET y POST que llaman a un método del Simulador (sin lógica de negocio)
 CAPA 3  web/          HTML + CSS + JS plano (módulos ES), Leaflet por CDN, sin React ni compilación
 datos/  ruta_fb28.json, red_troncal.json (Fase 3) y la investigación reproducible (datos/investigacion/)

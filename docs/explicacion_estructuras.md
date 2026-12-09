@@ -439,6 +439,17 @@ lo que sí. Supuesto nuevo que se declara: la espera al abordar es **medio inter
 | `ArbolAVL` (nombres, D6) | Búsqueda por nombre y por prefijo con `rango`. **Declarado:** son 140 nombres que no cambian (choca con la premisa 1); un arreglo ordenado con búsqueda binaria rendiría igual. Se reutiliza el AVL por el prefijo |
 | `ArbolSegmentos` | Uno por servicio activo en el nivel detalle |
 
+### 6.4 Dónde quedó en el código (etapa 3, 9-dic)
+
+| Pregunta | Método de `simulador/red.py` | Algoritmo | En el `Simulador` |
+|---|---|---|---|
+| ¿La red está bien conectada? | `validar` (lo llama `crear_red`) | DFS + fuertemente conexo | al armar la red, la primera vez que se consulta |
+| ¿Cuál es el itinerario más rápido? | `itinerario` (árbol guardado por origen, D4) | Dijkstra + reconstruir camino | `camino(origen, destino, "tiempo")` |
+| ¿Con cuántos buses llego? | `menos_buses` | BFS en `G_T` | `camino(origen, destino, "transbordos")` |
+| ¿Hasta dónde llego con k paradas? | `alcance` | BFS con límite | `alcance(origen, paradas)` |
+| ¿Desde qué portal sale el expreso? | `despacho` (calculado una vez) | Dijkstra con varias fuentes | listo para el bloque E |
+| ¿Cómo se llama esa estación? | `buscar` | AVL de nombres (`rango` por prefijo) | `buscar_estaciones(texto)` |
+
 **Dos niveles de detalle (§2.1 del plan):** el nivel **red** (todas las estaciones, flujos agregados)
 siempre está activo; el nivel **detalle** (buses y pasajeros individuales, lo de la Fase 2) solo para
 los servicios seleccionados. Un pasajero que hace transbordo a un servicio no activo pasa al nivel red,

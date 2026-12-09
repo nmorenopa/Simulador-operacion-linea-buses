@@ -8,12 +8,14 @@ from estructuras.cola_circular import ColaCircular
 from estructuras.arbol_balanceado import ArbolAVL
 from estructuras.monticulo import Monticulo
 from estructuras.arbol_segmentos import ArbolSegmentos
+from estructuras.recorridos import INFINITO
 
 # Entidades del dominio
 from simulador.bus import Bus
 from simulador.parada import Parada
 from simulador.pasajero import Pasajero, PRIORIDAD_ALTA, PRIORIDAD_NORMAL
 from simulador.ruta import segundos_inicio
+from simulador.red import Red, crear_red
 
 
 #Acciones del operador
@@ -151,6 +153,10 @@ class Simulador:
             (flota base + reserva, S4), o None si no hay escenario.
         _aleatorio: generador Random (con semilla, para poder repetir una simulación).
         _proximo_id: id que recibirá el próximo pasajero.
+        _red: la red troncal completa (simulador.red.Red, Fase 3) del mismo escenario,
+            o None hasta la primera consulta de red (camino, alcance, buscar_estaciones).
+            Se arma una sola vez por simulación; al reiniciar se crea otro Simulador, así
+            que los árboles de Dijkstra guardados (D4) se vacían solos.
     """
 
     # ------------------------------------------------------------
@@ -272,6 +278,10 @@ class Simulador:
         for i in range(self.paradas.tamano()):
             hojas.agregaralfinal(hoja_sector(i, None))
         self.sector = ArbolSegmentos(hojas.mostrar(), combinar_sector, NEUTRO_SECTOR)
+
+        # Red troncal (Fase 3): se arma la primera vez que se consulta (_red_troncal),
+        # para que crear un Simulador del FB28 siga siendo igual de rápido.
+        self._red = None
 
     @classmethod
     def desde_ruta(
@@ -890,6 +900,102 @@ class Simulador:
             })
 
         return resultado
+
+    # ------------------------------------------------------------
+    # Red troncal (Fase 3): consultas sobre los grafos, listas para la API
+    # ------------------------------------------------------------
+    # Igual que ruta() o consultar_sector(), estos métodos son la "puerta de salida":
+    # convierten lo que devuelve la Red (estructuras propias, segundos, INFINITO) en
+    # diccionarios y listas con nombres y minutos. INFINITO se cambia por None porque la
+    # JSONResponse de la API no acepta inf (E2.5, punto 8). Los ids son los de estación
+    # de datos/red_troncal.json (0 a 139), no los andenes del FB28.
+
+    def camino(self, origen: int, destino: int, criterio: str = "tiempo") -> dict:
+        """
+        Itinerario de una estación a otra de la red. criterio:
+            "tiempo"       -> menor tiempo (Dijkstra en el grafo de servicios, Red.itinerario);
+            "transbordos"  -> menos buses (BFS en el grafo de transbordos, Red.menos_buses).
+        Devuelve un diccionario con origen y destino ({id, nombre}), criterio, minutos (None si
+        no hay camino), buses, transbordos (buses - 1) y tramos: por cada bus, servicio (código),
+        desde y hasta ({id, nombre}). O(largo del camino) si el origen ya tiene su árbol (D4).
+
+        Lanza ValueError si una estación no existe o el criterio no es válido.
+        """
+        red = self._red_troncal()
+        self._validar_estacion(red, origen)
+        self._validar_estacion(red, destino)
+        if criterio == "tiempo":
+            segundos, tramos = red.itinerario(origen, destino)
+        elif criterio == "transbordos":
+            segundos, tramos = red.menos_buses(origen, destino)
+        else:
+            raise ValueError("criterio debe ser 'tiempo' o 'transbordos'")
+
+        lista = []
+        desde = origen
+        while not tramos.esta_vacio():                 # Cola: los tramos salen en orden
+            servicio, hasta = tramos.borrar()
+            lista.append({"servicio": red.codigo(servicio),
+                          "desde": self._estacion_red(red, desde),
+                          "hasta": self._estacion_red(red, hasta)})
+            desde = hasta                              # el siguiente bus sale donde bajó
+        return {"origen": self._estacion_red(red, origen),
+                "destino": self._estacion_red(red, destino),
+                "criterio": criterio,
+                "minutos": None if segundos == INFINITO else round(segundos / 60, 1),
+                "buses": len(lista),
+                "transbordos": max(len(lista) - 1, 0),
+                "tramos": lista}
+
+    def alcance(self, origen: int, paradas: int) -> dict:
+        """
+        Estaciones a 'paradas' tramos o menos de 'origen' (BFS con límite en el grafo
+        físico, Red.alcance). Devuelve {origen, paradas, estaciones: [{id, nombre, tramos}]}.
+        Cuenta tramos, no minutos. O(V + E).
+
+        Lanza ValueError si la estación no existe o paradas no es un entero >= 0.
+        """
+        red = self._red_troncal()
+        self._validar_estacion(red, origen)
+        if isinstance(paradas, bool) or not isinstance(paradas, int) or paradas < 0:
+            raise ValueError("paradas debe ser un entero mayor o igual a 0")
+        alcanzadas = red.alcance(origen, paradas)
+        estaciones = []
+        for i in range(alcanzadas.tamano()):
+            estacion, tramos = alcanzadas.posicion(i)
+            estaciones.append({"id": estacion, "nombre": red.nombre(estacion), "tramos": tramos})
+        return {"origen": self._estacion_red(red, origen), "paradas": paradas,
+                "estaciones": estaciones}
+
+    def buscar_estaciones(self, texto: str, limite: int = 10) -> list:
+        """
+        Estaciones cuyo nombre empieza por 'texto' (sin importar tildes ni mayúsculas),
+        en orden alfabético y como máximo 'limite'. Usa el AVL de nombres (D6, Red.buscar).
+        Devuelve [{id, nombre}]. O(log V + k).
+        """
+        red = self._red_troncal()
+        ids = red.buscar(texto)
+        return [self._estacion_red(red, ids.posicion(i)) for i in range(min(limite, ids.tamano()))]
+
+    def _red_troncal(self) -> Red:
+        """
+        La red troncal del mismo escenario de la simulación ("manana" si no tiene uno).
+        Se arma y se valida con DFS la PRIMERA vez (crear_red); después se reutiliza. O(1)
+        desde la segunda llamada.
+        """
+        if self._red is None:
+            self._red = crear_red(self.escenario if self.escenario is not None else "manana")
+        return self._red
+
+    def _validar_estacion(self, red: Red, estacion: int) -> None:
+        """Lanza ValueError si 'estacion' no es un id de estación de la red. O(1)."""
+        if isinstance(estacion, bool) or not isinstance(estacion, int) \
+                or not (0 <= estacion < red.num_estaciones):
+            raise ValueError(f"La estación {estacion} no existe en la red")
+
+    def _estacion_red(self, red: Red, estacion: int) -> dict:
+        """{id, nombre} de una estación de la red, para la API. O(1)."""
+        return {"id": estacion, "nombre": red.nombre(estacion)}
 
     # ------------------------------------------------------------
     # Privados: construcción de la ruta y la flota

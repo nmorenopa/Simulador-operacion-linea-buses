@@ -127,6 +127,17 @@ etapa 1, la IA las pasó a `contexto.md` §5.1 y a `explicacion_estructuras.md` 
   sustentación.
 - Resultado: 51 pruebas de grafos y 831 en total, todas en verde.
 
+### Etapa 3 — La red en el simulador (plan exprés del 9-dic)
+Nicolás pidió hacerla entre él y la IA, automatizando lo que no hace falta para entender cómo funciona.
+- **IA:** redactó el plan por subetapas (`plan_fase3.md`) y escribió en `simulador/red.py` la carga del
+  JSON, los tres grafos, la búsqueda por nombre con el AVL y las consultas con BFS (`alcance` y
+  `menos_buses`). También conectó la red con el `Simulador` (`camino`, `alcance` y `buscar_estaciones`)
+  y escribió las pruebas (`test_red.py` y `test_simulador_red.py`).
+- **Nicolás:** escribió, a partir de bocetos con los pasos en comentarios, las tres piezas que usan los
+  grafos: `validar` (DFS), `itinerario` (Dijkstra con un árbol guardado por origen, `reconstruir_camino` y
+  la agrupación en tramos) y `despacho` (Dijkstra con los portales como fuentes). La IA las revisó.
+- Resultado: 866 pruebas, todas en verde.
+
 ---
 
 ## Resumen
@@ -135,6 +146,7 @@ etapa 1, la IA las pasó a `contexto.md` §5.1 y a `explicacion_estructuras.md` 
 |---|---|
 | Estructuras de datos (Fase 1 y 2) | Equipo (la IA revisó y agregó 3 métodos al AVL) |
 | Grafos (Fase 3) | Santiago (BFS) y Nicolás (Dijkstra); la IA escribió el `Grafo` y DFS (la parte de Pablo llegó vacía) y revisó el acople |
+| Red en el simulador (Fase 3) | Nicolás escribió validar, itinerario y despacho; la IA, la carga, los grafos, BFS y la conexión con el `Simulador` |
 | Uso y justificación de las estructuras | Equipo (la IA redactó) |
 | Simulador (`simulador/`) | Equipo con guía de la IA; la IA escribió la carga de la ruta y el motor por ticks |
 | API | Nicolás empezó; la IA la completó |

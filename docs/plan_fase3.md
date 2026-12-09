@@ -328,6 +328,39 @@ conservación de pasajeros (nadie se pierde ni se duplica), semilla 42 reproduci
 
 **Entregable:** simulador de la red, pruebas en verde. **Parada.**
 
+#### Plan exprés de la etapa 3 (9-dic, para cerrarla antes de las 4:30 p. m.)
+
+Pedido de Nicolás: hacerla entre él y la IA, automatizando lo que no hace falta para entender cómo
+funciona y dejando para él lo esencial, con bocetos de código para llenar. **Alcance de hoy:** la red
+como **grafos y consultas** (el nivel red de §2.1): validar, itinerario de menor tiempo, menos buses,
+alcance, despacho y búsqueda por nombre. El nivel detalle sigue siendo el FB28 de la Fase 2, sin cambios (D7).
+
+| Sub | Qué | Quién | Archivo | Listo cuando | Hora |
+|---|---|---|---|---|---|
+| 3.1 | Carga del JSON y los 3 grafos (`G_F`, `G_S`, `G_T`), `info_vertice`, AVL de nombres, `buscar`, `alcance` y `menos_buses` (BFS) | IA | `simulador/red.py`, `tests/test_red.py` | 13 pruebas en verde con las cifras de E2.1 | **hecha** |
+| 3.2 | `validar()`: DFS y fuertemente conexo sobre `G_F` y `G_S`; `ValueError` con los nombres que fallan | **Nicolás** (boceto) | `simulador/red.py` | `pytest tests/test_red.py -k 32` en verde | **hecha** (revisada) |
+| 3.3 | `itinerario(origen, destino)`: Dijkstra perezoso por origen (D4) + `reconstruir_camino` + agrupar en una `Cola` de tramos `(servicio, estación donde bajar)` | **Nicolás** (boceto) | `simulador/red.py` | `-k 33` en verde | **hecha** (revisada) |
+| 3.4 | `despacho(estacion)`: Dijkstra con los 9 portales como fuentes, calculado una vez; seguir `pred` hasta `-1` | **Nicolás** (boceto) | `simulador/red.py` | `-k 34` en verde | **hecha** (revisada) |
+| 3.5 | Conectar con el `Simulador`: la red del escenario se arma la primera vez que se pide; métodos públicos `camino(origen, destino, criterio)`, `alcance` y `buscar_estaciones` con nombres, minutos e `INFINITO` → `None` (E2.5, punto 8), listos para la etapa 4 | IA, en paralelo con 3.2–3.4 (con el visto bueno de Nicolás, porque toca `simulador.py`) | `simulador/simulador.py`, `tests/test_simulador_red.py` | pruebas nuevas en verde y las de la Fase 2 sin cambios | **hecha** (10 pruebas) |
+| 3.6 | Cierre: `pytest` completo, este plan, `registro_uso_ia.md`, `contexto.md` y `explicacion_estructuras.md` §6; commit (lo hace Nicolás) | IA + Nicolás | `docs/` | todo en verde | **hecha** (falta el commit de Nicolás) |
+
+**Cómo se trabaja cada paso de Nicolás:** el método ya existe en `red.py` con el docstring, los pasos en
+comentarios y un `raise NotImplementedError` al final. Se escriben los pasos, se borra el `raise` y se
+corre su grupo de pruebas (`-k 32`, `-k 33`, `-k 34`). La IA revisa cada paso antes del siguiente.
+
+**Queda fuera de hoy** (bloques B, C, D y F, para después): buses y pasajeros individuales en toda la red,
+filas por (estación, servicio), árbol de segmentos por servicio, flujos agregados del nivel red (D2) y
+reemplazar `_portal_mas_cercano` dentro del FB28. El `despacho` de la red ya está listo para eso.
+
+**Estado (9-dic): etapa 3 cerrada con el alcance exprés.** `simulador/red.py` (clase `Red` y `crear_red`)
+y, en `simulador/simulador.py`, la sección "Red troncal (Fase 3)" con `camino`, `alcance` y
+`buscar_estaciones`. Pruebas: 25 en `tests/test_red.py` y 10 en `tests/test_simulador_red.py`;
+**866 en total, todas en verde**, con las de la Fase 2 sin cambios. Comprobado con los datos reales: los
+tres grafos tienen el tamaño de E2.1, la red es válida en los dos escenarios, entre cualquier par de
+estaciones bastan 3 buses y el itinerario de menor tiempo nunca es más lento que el de menos buses.
+**Siguiente:** etapa 4 (endpoints `/api/camino`, `/api/alcance`, `/api/estaciones`, que solo llaman a
+esos métodos), con la orden de Nicolás.
+
 ### Etapa 4 — Capa 2: API (Nicolás + IA)
 
 Endpoints nuevos, cada uno una llamada a un método del Simulador:
