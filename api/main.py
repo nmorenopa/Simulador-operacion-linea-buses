@@ -22,6 +22,12 @@ Endpoints:
     POST /api/deshacer          -> Simulador.deshacer()      y devuelve mensaje + estado
     POST /api/reiniciar         -> crea un Simulador nuevo (escenario y, opcional, porcentaje de flota)
 
+Red troncal completa (Fase 3; ids de estación de datos/red_troncal.json):
+    GET  /api/red                          -> Simulador.red()       (estaciones, servicios y tramos; una vez)
+    GET  /api/estaciones?buscar&limite     -> Simulador.buscar_estaciones(...)  (AVL de nombres)
+    GET  /api/camino?origen&destino&criterio -> Simulador.camino(...)  (Dijkstra "tiempo" o BFS "transbordos")
+    GET  /api/alcance?origen&paradas       -> Simulador.alcance(...)            (BFS con límite)
+
 Cómo arrancarla (desde la raíz del proyecto, con el .venv activo):
     fastapi dev
 """
@@ -71,7 +77,8 @@ CARPETA_WEB = CARPETA_PROYECTO / "web"
 # title y description se muestran en la página automática /docs.
 app = FastAPI(
     title="Simulador TransMilenio",
-    description="API del simulador de la ruta B28/F28, Portal Américas ↔ Portal Norte (Fase 2).",
+    description="API del simulador de la ruta B28/F28, Portal Américas ↔ Portal Norte (Fase 2), "
+                "y consultas sobre la red troncal completa con grafos (Fase 3).",
 )
 
 
@@ -214,6 +221,62 @@ def ver_sector(desde: int, hasta: int):
     with candado:
         try:
             return simulador.consultar_sector(desde, hasta)
+        except ValueError as error:
+            raise error_http(error)
+
+
+# --- Endpoints GET de la red troncal (Fase 3) ---
+# Mismo molde que los de arriba. Los ids son de ESTACIÓN de datos/red_troncal.json
+# (0 a 139), no andenes del FB28. La red se arma la primera vez que se consulta
+# (Simulador._red_troncal), así que la primera petición tras reiniciar tarda un poco más.
+
+@app.get("/api/red")
+def ver_red():
+    """
+    Estaciones (con coordenadas y color de su zona), servicios activos (código, color
+    y paradas) y tramos del grafo físico. La web lo pide una sola vez para dibujar el
+    mapa de la red, y otra vez después de reiniciar (el escenario puede cambiar). O(V + E).
+    """
+    with candado:
+        return simulador.red()
+
+
+@app.get("/api/estaciones")
+def buscar_estaciones(buscar: str = "", limite: int = 10):
+    """
+    Estaciones cuyo nombre empieza por `buscar` (sin importar tildes ni mayúsculas),
+    en orden alfabético y como máximo `limite` (AVL de nombres). Sirve para
+    autocompletar origen y destino en el planificador. O(log V + k).
+    """
+    with candado:
+        return simulador.buscar_estaciones(buscar, limite)
+
+
+@app.get("/api/camino")
+def ver_camino(origen: int, destino: int, criterio: str = "tiempo"):
+    """
+    Itinerario entre dos estaciones: criterio "tiempo" (Dijkstra, menor tiempo) o
+    "transbordos" (BFS, menos buses). Devuelve minutos (null si no hay camino), buses,
+    transbordos y los tramos (servicio, desde, hasta). Estación inexistente o
+    criterio inválido: 400.
+    """
+    with candado:
+        try:
+            return simulador.camino(origen, destino, criterio)
+        except ValueError as error:
+            raise error_http(error)
+
+
+@app.get("/api/alcance")
+def ver_alcance(origen: int, paradas: int = 3):
+    """
+    Estaciones a `paradas` tramos o menos de `origen` (BFS con límite), para pintar
+    en el mapa "hasta dónde llego con k paradas". Cuenta tramos, no minutos.
+    Estación inexistente o paradas negativas: 400.
+    """
+    with candado:
+        try:
+            return simulador.alcance(origen, paradas)
         except ValueError as error:
             raise error_http(error)
 

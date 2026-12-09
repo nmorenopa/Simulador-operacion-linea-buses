@@ -380,6 +380,27 @@ Los 13 actuales se conservan. Pruebas con `TestClient` (IA).
 
 **Entregable:** API documentada en el docstring y en `/docs`. **Parada.**
 
+#### Plan exprés de la etapa 4 (9-dic, 16:00)
+
+Con el alcance de la etapa 3, la API solo expone lo que el `Simulador` ya responde. Mismo molde de los 13
+endpoints: candado, una llamada a un método del `Simulador` y `ValueError` → 400. La hace la IA
+(es traducción, sin lógica de negocio) y Nicolás revisa.
+
+| Fase | Qué | Archivos | Estado |
+|---|---|---|---|
+| 4.1 | `GET /api/estaciones?buscar&limite`, `GET /api/camino?origen&destino&criterio`, `GET /api/alcance?origen&paradas`, con pruebas `TestClient` (igual al `Simulador`, 400 y 422, sin `inf`, no cambian la simulación) | `api/main.py`, `tests/test_api_red.py` | **hecha** |
+| 4.2 | `GET /api/red` → `Simulador.red()`: estaciones (coordenadas, zona y su color), servicios activos (código, color, paradas) y tramos de `G_F` con `vecinos`; incluye lo que iba a ser `/api/servicios` | `simulador/red.py` (parte IA), `simulador/simulador.py`, `api/main.py` | **hecha** |
+| 4.3 | Docstring de la API y `/docs`, `contexto.md`, `registro_uso_ia.md`, este plan y `pytest` completo; commit de Nicolás | `docs/` | **hecha** (falta el commit) |
+
+**Estado (9-dic): etapa 4 cerrada con el alcance exprés.** 17 endpoints (los 13 de la Fase 2 y 4 de la red),
+documentados en el docstring de `api/main.py` y en `/docs`. 19 pruebas nuevas en `tests/test_api_red.py`;
+**885 en total, todas en verde**.
+**Siguiente:** etapa 5 (web: mapa de la red con `/api/red` y el planificador con `/api/camino`), con la
+orden de Nicolás.
+
+**Fuera de la etapa 4 exprés** (dependen de los bloques B–F de la etapa 3): `/api/sector?servicio`,
+`POST /api/reiniciar` con `servicios` y `escala_demanda`, y `POST /api/cerrar_estacion` (opcional).
+
 ### Etapa 5 — Capa 3: interfaz web (mayormente IA)
 
 1. Mapa con las 144 estaciones y los servicios coloreados por troncal; filtro de servicios.

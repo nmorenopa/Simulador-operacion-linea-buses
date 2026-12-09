@@ -130,16 +130,24 @@ class Red:
         self.escenario = escenario
         self.num_estaciones = len(datos["estaciones"])
 
+        # Color de cada zona (R12). Diccionario TEMPORAL: solo se lee aquí, no se guarda.
+        color_zona = {z["codigo"]: z["color"] for z in datos.get("zonas", [])}
+
         # --- Estaciones: posición = id de la estación ---
         self._nombres = ArregloDinamico()
+        self._dibujo_estacion = ArregloDinamico()     # estación -> (lat, lon, zona, color, es_portal)
         self.portales = ArregloDinamico()             # ids de los portales (fuentes del despacho)
         for estacion in datos["estaciones"]:
             self._nombres.agregaralfinal(estacion["nombre"])
+            zona = estacion.get("zona")
+            self._dibujo_estacion.agregaralfinal((estacion.get("lat"), estacion.get("lon"), zona,
+                                                  color_zona.get(zona), estacion["es_portal"]))
             if estacion["es_portal"]:
                 self.portales.agregaralfinal(estacion["id"])
 
         # --- Servicios: posición = id del servicio (None en los inactivos) ---
         self._codigos = ArregloDinamico()
+        self._dibujo_servicio = ArregloDinamico()     # servicio -> (nombre, color, color_texto)
         self._paradas = ArregloDinamico()             # servicio -> ArregloDinamico de estaciones
         self._segundos = ArregloDinamico()            # servicio -> segundos de cada tramo
         self._intervalo = ArregloDinamico()           # servicio -> segundos entre buses
@@ -148,6 +156,8 @@ class Red:
         for servicio in datos["servicios"]:
             s = servicio["id"]
             self._codigos.agregaralfinal(servicio["codigo"])
+            self._dibujo_servicio.agregaralfinal((servicio.get("nombre"), servicio.get("color"),
+                                                  servicio.get("color_texto")))
             if franja[s]["activo"]:
                 self._paradas.agregaralfinal(_desde_lista(servicio["paradas"]))
                 self._segundos.agregaralfinal(_desde_lista(franja[s]["segundos_tramos"]))
@@ -179,6 +189,18 @@ class Red:
     def codigo(self, servicio: int) -> str:
         """Código del servicio (por ejemplo, 'B28'). O(1)."""
         return self._codigos.posicion(servicio)
+
+    def dibujo_estacion(self, estacion: int) -> tuple:
+        """(lat, lon, zona, color de la zona, es_portal) de la estación, para el mapa. O(1)."""
+        return self._dibujo_estacion.posicion(estacion)
+
+    def dibujo_servicio(self, servicio: int) -> tuple:
+        """(nombre, color, color del texto) del servicio, para el mapa. O(1)."""
+        return self._dibujo_servicio.posicion(servicio)
+
+    def paradas(self, servicio: int) -> ArregloDinamico | None:
+        """Estaciones del servicio en orden, o None si no está activo. No se modifica. O(1)."""
+        return self._paradas.posicion(servicio)
 
     def buscar(self, texto: str) -> ArregloDinamico:
         """

@@ -138,6 +138,12 @@ Nicolás pidió hacerla entre él y la IA, automatizando lo que no hace falta pa
   la agrupación en tramos) y `despacho` (Dijkstra con los portales como fuentes). La IA las revisó.
 - Resultado: 866 pruebas, todas en verde.
 
+### Etapa 4 — API de la red (plan exprés del 9-dic)
+A pedido de Nicolás, la IA planificó y escribió los endpoints `GET /api/red`, `/api/estaciones`,
+`/api/camino` y `/api/alcance` con el mismo molde de la Fase 2 (candado, un método del `Simulador` y
+`ValueError` → 400). Para `/api/red` agregó `Simulador.red()` y los datos de dibujo de la `Red`
+(coordenadas, zona y colores). También escribió las 19 pruebas de `tests/test_api_red.py`. Nicolás revisa.
+
 ---
 
 ## Resumen
@@ -147,6 +153,7 @@ Nicolás pidió hacerla entre él y la IA, automatizando lo que no hace falta pa
 | Estructuras de datos (Fase 1 y 2) | Equipo (la IA revisó y agregó 3 métodos al AVL) |
 | Grafos (Fase 3) | Santiago (BFS) y Nicolás (Dijkstra); la IA escribió el `Grafo` y DFS (la parte de Pablo llegó vacía) y revisó el acople |
 | Red en el simulador (Fase 3) | Nicolás escribió validar, itinerario y despacho; la IA, la carga, los grafos, BFS y la conexión con el `Simulador` |
+| API de la red (Fase 3) | IA (4 endpoints con el molde de la Fase 2); Nicolás revisa |
 | Uso y justificación de las estructuras | Equipo (la IA redactó) |
 | Simulador (`simulador/`) | Equipo con guía de la IA; la IA escribió la carga de la ruta y el motor por ticks |
 | API | Nicolás empezó; la IA la completó |

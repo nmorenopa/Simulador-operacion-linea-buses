@@ -43,7 +43,9 @@ Plan, decisiones y estado detallado en `plan_fase3.md`.
   `Red`: los tres grafos, `validar`, `itinerario`, `menos_buses`, `alcance`, `despacho` y `buscar`) y,
   en el `Simulador`, `camino`, `alcance` y `buscar_estaciones`. Hoy la red se **consulta**; el nivel de
   detalle sigue siendo el FB28. Los buses y pasajeros en toda la red quedan para después (`plan_fase3.md`).
-- **Siguiente: etapa 4**, los endpoints de la red. Arranca solo con la orden de Nicolás.
+- **Etapa 4 (API), cerrada el 9-dic:** `GET /api/red`, `/api/estaciones`, `/api/camino` y `/api/alcance`,
+  cada uno una llamada a un método del `Simulador`.
+- **Siguiente: etapa 5**, la web de la red (mapa y planificador). Arranca solo con la orden de Nicolás.
 
 ## 3. Arquitectura (3 capas; cada capa solo conoce la de abajo)
 
@@ -64,7 +66,9 @@ Se arranca con `fastapi dev`.
 
 **Endpoints** (prefijo `/api/`): `salud`, `estado`, `reporte`, `ruta`, `alertas?limite=N`,
 `esperas?minimo=N`, `sector?desde=ID&hasta=ID` (GET); `avanzar`, `pausar`, `reanudar`,
-`atender`, `deshacer`, `reiniciar` (POST). La lista exacta está en el docstring de `api/main.py`.
+`atender`, `deshacer`, `reiniciar` (POST). Red troncal (Fase 3, ids de estación de `red_troncal.json`):
+`red`, `estaciones?buscar&limite`, `camino?origen&destino&criterio=tiempo|transbordos` y
+`alcance?origen&paradas` (GET). La lista exacta está en el docstring de `api/main.py`.
 
 ## 4. Quién escribe qué (reglas con la IA)
 

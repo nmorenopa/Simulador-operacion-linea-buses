@@ -910,6 +910,37 @@ class Simulador:
     # JSONResponse de la API no acepta inf (E2.5, punto 8). Los ids son los de estación
     # de datos/red_troncal.json (0 a 139), no los andenes del FB28.
 
+    def red(self) -> dict:
+        """
+        Geometría de la red troncal, para que la web dibuje el mapa UNA vez al cargar (como
+        ruta() con el FB28). O(V + E) del grafo físico. Devuelve un diccionario con:
+            escenario y num_estaciones;
+            estaciones: por cada una id, nombre, lat, lon, zona, color (el de su zona) y es_portal;
+            servicios: los ACTIVOS en el escenario, con id, codigo, nombre, color, color_texto y
+                paradas (ids de estación en orden);
+            tramos: las aristas del grafo físico (desde, hasta, segundos), leídas con vecinos().
+        """
+        red = self._red_troncal()
+        estaciones = []
+        for e in range(red.num_estaciones):
+            lat, lon, zona, color, es_portal = red.dibujo_estacion(e)
+            estaciones.append({"id": e, "nombre": red.nombre(e), "lat": lat, "lon": lon,
+                               "zona": zona, "color": color, "es_portal": es_portal})
+        servicios = []
+        for i in range(red.activos.tamano()):
+            s = red.activos.posicion(i)
+            nombre, color, color_texto = red.dibujo_servicio(s)
+            servicios.append({"id": s, "codigo": red.codigo(s), "nombre": nombre, "color": color,
+                              "color_texto": color_texto, "paradas": red.paradas(s).mostrar()})
+        tramos = []
+        for u in range(red.num_estaciones):
+            vecinos = red.grafo_fisico.vecinos(u)
+            for j in range(vecinos.tamano()):
+                v, segundos = vecinos.posicion(j)
+                tramos.append({"desde": u, "hasta": v, "segundos": segundos})
+        return {"escenario": red.escenario, "num_estaciones": red.num_estaciones,
+                "estaciones": estaciones, "servicios": servicios, "tramos": tramos}
+
     def camino(self, origen: int, destino: int, criterio: str = "tiempo") -> dict:
         """
         Itinerario de una estación a otra de la red. criterio:
