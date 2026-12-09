@@ -1,0 +1,15 @@
+letra,nombre,color,color_texto,fuente_id,notas
+A,Caracas,#1F3990,#FFFFFF,F19,
+B,Autonorte,#80BA27,#000000,F19,"Coincide con el color del B28 en el buscador oficial (F1)"
+C,Suba,#FCBB1F,#000000,F19,
+D,Calle 80,#8264AA,#FFFFFF,F19,
+E,NQS Central,#AE6901,#000000,F19,
+F,Américas,#DD0615,#FFFFFF,F19,"El buscador oficial usa #DC0814 para el F28 (F2); el equipo decidió usar el de la paleta (8-dic-2026)"
+G,NQS Sur,#009EDF,#000000,F19,
+H,Caracas Sur,#F18401,#000000,F19,
+J,Eje Ambiental,#E1A2AD,#000000,F19,
+K,Calle 26,#D5B07B,#000000,F19,
+L,Carrera 10,#019A9F,#000000,F19,
+M,Carrera 7,#019A9F,#000000,F19,
+S,Soacha,#009EDF,#000000,supuesto,"No está en la paleta. Decisión del equipo (8-dic-2026): el mismo color de Portal Sur (G, NQS Sur), porque en F10 las estaciones de Soacha son de la Zona G"
+facil,Rutas fáciles (1 a 8),#000000,#FFFFFF,F19,"La paleta da fondo negro y texto blanco"

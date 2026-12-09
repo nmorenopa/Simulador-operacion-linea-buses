@@ -1,5 +1,11 @@
 # Guía de la investigación de datos — ruta FB28 (Portal Américas ↔ Portal Norte)
 
+> **Fase 3:** la red troncal completa sale de los mismos datos crudos (más las validaciones de octubre
+> de 2026, F17, solo para Patio Bonito) con `scripts/paso6_red.py` y `generar_red_json.py`. Sus
+> archivos están en `red/` (empezar por `red/diagnostico_red.md`); las decisiones del equipo se editan
+> a mano en `red/parametros_red.csv`, `red/equivalencias_estaciones.csv` y `red/paleta_colores.csv`.
+> La estructura de `datos/red_troncal.json` se explica en `datos/README.md`. Esta guía es la de la Fase 2.
+
 > Para el equipo. Ustedes investigan y llenan los archivos de esta carpeta; el asistente los
 > revisa, los convierte al JSON que lee el simulador (`datos/ruta_fb28.json`) y marca lo que falte.
 > Cada dato corresponde a una fila de `docs/contexto.md` §6 (D1…D8, S1…S10).

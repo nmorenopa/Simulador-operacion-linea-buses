@@ -38,3 +38,55 @@ están en `fuentes.md`. Todos los cálculos se pueden repetir con `scripts/regen
 3. No hay evasión por estación. La Calle 13 está entre los corredores de mayor evasión (F12).
 4. En S10 faltan las embarazadas y las personas con niños en brazos, y el pico de viajes de las
    personas mayores cae fuera de las ventanas de los escenarios.
+
+---
+
+# Red troncal completa (Fase 3, etapa 0, al 2026-12-09)
+
+Lo genera `scripts/paso6_red.py`; el detalle de cada cruce está en `red/diagnostico_red.md` y los
+casos especiales, justificados uno por uno, en `red/equivalencias_estaciones.csv`. Las franjas, los
+días de la demanda y las zonas que quedan fuera están en `red/parametros_red.csv`; los colores, en
+`red/paleta_colores.csv`. Las "R" son las decisiones del equipo del 8-dic-2026 (`docs/plan_fase3.md`).
+
+## Datos reales
+
+| Código | Dato | Valor | Fuente | Estado |
+|---|---|---|---|---|
+| D9 | Servicios troncales | 90 registros de ruta (76 códigos): los que tienen pareja de vuelta, sin los 110–117 (decisiones del equipo) | F7 | Oficial |
+| D10 | Estaciones de la red | 140 estaciones con servicio troncal en día hábil (9 portales). Coordenadas de F3 | F7, F3 | Oficial; 5 estaciones cruzadas por equivalencia |
+| D11 | Tiempos de tramo, frecuencia y flota por servicio | 1.242 tramos; salidas por franja; flota base por pareja: 1.443 buses en la mañana y 1.477 en la tarde | F7 (horario programado) | Oficial aproximado |
+| D12 | Demanda por estación | Entradas por hora en las dos franjas, días hábiles del 24 al 31 de agosto de 2026: 178.261/h en la mañana y 156.878/h en la tarde (toda la red). Patio Bonito, del 19 al 30 de octubre | F10, F17 | Oficial |
+| D13 | Zona de cada estación | Columna "Línea" de las validaciones ("Zona B AutoNorte" → B): 11 zonas | F10, F17 | Oficial |
+
+## Supuestos nuevos
+
+| Código | Supuesto | Valor | Respaldo |
+|---|---|---|---|
+| S16 | Recorrido de cada servicio | El patrón de paradas con más viajes en día hábil; los viajes parciales (29 servicios los tienen) cuentan en la frecuencia y en la flota | F7 |
+| S17 | Intervalo entre buses | Duración de la franja / salidas en la franja. La espera para abordar la calcula el simulador como medio intervalo | F7 |
+| S18 | Pareja de ida y vuelta | Mismo número de servicio, recorrido inverso y activa en el mismo escenario. Solo entran los servicios con pareja (R4): se quitan 23 registros que no la tienen en ningún escenario, y en cada escenario todo servicio activo corre con su pareja | F7; decisión del equipo |
+| S19 | Destino del pasajero (D2), **aprobado (R1)** | Peso de cada estación como destino en la mañana = sus entradas de la tarde, y al revés (viajes casa–trabajo) | F10; hipótesis D7 |
+| S20 | Validaciones de temporales, corrales, accesos, ampliación y bicicletero | Se suman a su estación (13 códigos), entre ellos el corral de Portal El Dorado (R3) y Ricaurte de la Calle 13 (R9) | F10, F3, F7 |
+| S21 | Capacidad del bus en toda la red | 250 (biarticulado), igual en todos los servicios: no hay un dato por servicio | F8 |
+| S22 | Franjas de la red (R2) | Mañana 05:30–08:30 y tarde 15:45–18:45: las 3 horas con más entradas de toda la red. La Fase 2 sigue con 17:00–20:00 en la tarde | F10 |
+| S23 | Días de la demanda (R7, R10) | Días hábiles del 24 al 31 de agosto de 2026 (desde el 22 de agosto, la red de las validaciones es la del GTFS). Patio Bonito: días hábiles del 19 al 30 de octubre de 2026 | F10, F17, F18 |
+| S24 | Flota (R11) | La programada en el GTFS, sin escalar por la evasión; la demanda sí se corrige (× 1,2191). Sin cierres por obras ni incidencias (R6) | F7; decisión del equipo |
+| S25 | Colores (R12) | El de la letra de destino en la paleta del equipo; rutas fáciles en negro; Soacha (S) con el de la G. Texto en blanco o negro, el de mayor contraste | F19; decisión del equipo |
+| (decisión) | Escala de la demanda | 1,0: el sistema real (D3, 8-dic-2026) | Decisión del equipo |
+
+## Limitaciones nuevas
+
+1. **Menos salidas que las reales:** al quitar los servicios sin pareja (R4) se pierde el 11 % de las
+   salidas de la mañana y el 9 % de la tarde; sus usuarios siguen en la red. El simulador tendrá algo
+   más de congestión que la real (decisión consciente: simplicidad funcional).
+2. **Pocos días de demanda:** 6 días hábiles (24 al 31 de agosto). Son los únicos de agosto con la red
+   del GTFS; con el promedio de todo el mes, Calle 72 quedaba con un tercio de su demanda.
+3. **Patio Bonito es de otro mes:** sus entradas son de octubre. Algo de esa demanda en agosto entraba
+   por estaciones vecinas: Biblioteca Tintal tiene unas 3.250 entradas diarias menos en octubre que en
+   agosto. Se cuenta dos veces, como mucho, unas 4.400 entradas diarias (0,2 % de la red); no se
+   corrige.
+4. Las validaciones (agosto de 2026) y el GTFS (octubre de 2026) son de meses distintos.
+5. **Colores:** el GTFS trae el mismo color (`#FF0000`) para todos los servicios troncales; los colores
+   salen de la paleta del equipo (F19), que no se pudo contrastar con un documento oficial (ver
+   `fuentes.md`).
+6. El simulador no tiene en cuenta los cierres por obras ni los eventos sociales (R6).

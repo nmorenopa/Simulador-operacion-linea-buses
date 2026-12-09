@@ -80,6 +80,35 @@ los revisó.
 
 ---
 
+## Fase 3 (red troncal completa con grafos)
+
+### Planeación
+La IA revisó el estado del proyecto, midió el tamaño de la red troncal en el GTFS completo y
+redactó `docs/plan_fase3.md` (etapas por capas, decisiones y riesgos), que Nicolás aprobó el 8-dic
+con las decisiones D1–D4. También redactó `docs/guia_grafos.md`: teoría básica de grafos con
+analogías de TransMilenio y pseudocódigo del TDA `Grafo`, BFS, DFS y Dijkstra, para que el equipo
+los implemente.
+
+### Etapa 0 — Datos de la red
+La IA escribió `datos/investigacion/scripts/paso6_red.py` y `generar_red_json.py`, que sacan de los
+datos ya descargados (GTFS, GeoJSON y validaciones) la red troncal completa: 143 estaciones y 113
+servicios, con tiempos, frecuencias, flota, demanda y zona. También escribió la tabla de casos
+especiales (`red/equivalencias_estaciones.csv`, para que el equipo la revise), el diagnóstico, la
+documentación de los datos y 22 pruebas de `datos/red_troncal.json`. Se usaron los mismos métodos de
+la Fase 2: el B28 y el F28 de la red coinciden exactamente con `ruta_fb28.json`.
+Tras la revisión del equipo, la IA analizó con los datos los casos de Calle 76, Ricaurte, Patio Bonito,
+los servicios sin pareja, la flota y los colores, y anotó las decisiones R1–R12 en `docs/plan_fase3.md`.
+Con la orden de Nicolás, la IA aplicó esas decisiones:
+- bajó las validaciones oficiales de octubre (F17), que dan la demanda real de Patio Bonito;
+- comprobó que el archivo de agosto que se usaba es idéntico al oficial;
+- verificó que el GTFS no trae los colores por letra;
+- cambió `paso6_red.py`, `generar_red_json.py` y las pruebas (31; 780 en total, todas bien), y creó
+  `red/parametros_red.csv` y `red/paleta_colores.csv`.
+
+La red quedó con 140 estaciones y 90 servicios, todos con pareja de vuelta.
+
+---
+
 ## Resumen
 
 | Parte | Hecho por |

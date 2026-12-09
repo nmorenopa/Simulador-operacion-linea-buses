@@ -1,0 +1,30 @@
+tipo,codigo_origen,nombre_origen,codigo_destino,nombre_destino,max_metros,fuente_id,justificacion
+parada_gtfs,74372,Portal Usme T3A,90004,Portal Usme,50,F7,"Parada del GTFS sin estación padre (parent_station vacío), a 17 m de Portal Usme. La usa el B72 como primera parada; el H72, su pareja, termina en Portal Usme. Se toma como un andén más de Portal Usme"
+estacion_geojson,4004,Granja - cra 77,4100,Granja - Kr 77,200,F7;F3,"El GTFS usa la estación padre 4004 y el GeoJSON solo trae 4100 (Granja - Kr 77), a 133 m. Mismo nombre; es la misma estación"
+estacion_geojson,90004,Portal Usme,9000,Portal Usme,50,F7;F3,"Mismo nombre, a 16 m. El GTFS numera las estaciones de este tramo con códigos 900xx y el GeoJSON con 9000"
+estacion_geojson,90007,Suba Calle 100,3011,Suba - Calle 100,100,F7;F3,"Mismo nombre, a 51 m"
+estacion_geojson,90008,Danubio,9005,Danubio,150,F7;F3,"Mismo nombre, a 89 m"
+validaciones,09128,Temporal AV Jimenez - Inter Electricas,9110,Avenida Jiménez,,F10;F3,Estación temporal de la Caracas que reemplaza la parte de la Caracas de Avenida Jiménez. El GeoJSON (F3) le da a 9110 el nombre 'Temporal AV. Jiménez - Inter Eléctricas'. Sus entradas se suman a las de 09110
+validaciones,09129,Temporal Calle 22,9113,Calle 22,,F10;F3,"En F3, la estación 9113 se llama 'Temporal Calle 22'. En F10 la estación temporal tiene código propio"
+validaciones,09125,Temporal Calle 57,9119,Calle 57,,F10;F3,"En F3, la estación 9119 se llama 'Temporal Calle 57'. En F10 la estación temporal tiene código propio"
+validaciones,09127,Temporal Flores,9121,Flores,,F10;F3,"En F3, la estación 9121 se llama 'Temporal Flores – Areandina'. En F10 la estación temporal tiene código propio"
+validaciones,09130,Temporal Avenida 39,9116,Av. 39,,F10;F3,"En F3, la estación 9116 se llama 'Temporal AV. 39'. En F10 la estación temporal tiene código propio"
+validaciones,09126,Temporal Marly,9118,Marly,,F10;F3,"El GTFS llama Marly a la estación 9118; F3 ubica ese código en 'Calle 53 – Universidad Manuela Beltrán', donde funciona la temporal. En F10 la temporal tiene código propio"
+validaciones,04004,La Granja,4100,Granja - Kr 77,,F10;F7,"El código 04004 es el de la estación padre del GTFS (Granja - cra 77). F10 trae dos códigos para esta estación (04004 'La Granja' y 04100 'Carrera 77'), los dos de la Zona D Calle 80: se suman"
+validaciones,57503,Ampliacion San Mateo,7503,San Mateo - CC Unisur,,F10,"Ampliación de la estación San Mateo (mismo nombre, misma Zona G). Sus entradas se suman a las de San Mateo"
+validaciones,50008,Corral Portal Dorado,6000,Portal El Dorado,,F10,"Corral de Portal El Dorado: zona de torniquetes dentro del mismo portal, junto a las plataformas de alimentadores (confirmado por el equipo, R3, 8-dic-2026). Sus entradas se suman a las del portal"
+validaciones,50003,Corral Molinos,9001,Molinos,,F10,Punto de validación 'corral' de Molinos (misma Zona H). Sus entradas se suman a las de la estación
+validaciones,50006,Corral Carrera 77,4100,Granja - Kr 77,,F10,Punto de validación 'corral' de Granja - Carrera 77 (misma Zona D). En agosto de 2026 no registró entradas
+validaciones,02305,Bicicletero Portal Norte,2000,Portal Norte - Unicervantes,,F10,Acceso por el bicicletero de Portal Norte (misma Zona B). Sus entradas se suman a las del portal. En la Fase 2 no se había sumado (unas 5 entradas por hora en la mañana)
+validaciones,12003,Ricaurte (Calle 13),7111,Ricaurte,,F10;F7,"Acceso de la Calle 13 del mismo complejo de Ricaurte (R9, 8-dic-2026). En el GTFS (F7) el código 12003 no tiene ningún andén: todos los andenes son hijos de 7111. Sus validaciones son estables todo agosto (unas 5.000 diarias). Sus entradas se suman a Ricaurte, como el corral de Portal El Dorado"
+excluir_validaciones,15001,Tibanica - Primavera,,,,F10,"Zona Z: fuera del simulador por decisión del equipo (R5, 8-dic-2026). Sus servicios (A61 y Z61) no tienen pareja de vuelta"
+excluir_validaciones,15002,Los Laureles,,,,F10,"Zona Z: fuera del simulador por decisión del equipo (R5, 8-dic-2026). Sus servicios (A61 y Z61) no tienen pareja de vuelta"
+excluir_validaciones,15003,Islandia,,,,F10,"Zona Z: fuera del simulador por decisión del equipo (R5, 8-dic-2026). Sus servicios (A61 y Z61) no tienen pareja de vuelta"
+excluir_validaciones,09123,Calle 76,,,,F10;F7,"Cerrada desde el 22-ago-2026 (unas 31.000 entradas diarias hasta el 21 de agosto y 0 desde el 22) y sin servicio en el GTFS de octubre (F7). Con los días de la demanda de la red (24 al 31 de agosto) no aporta entradas: sus usuarios ya aparecen en Calle 72 y Héroes (R8, 8-dic-2026)"
+excluir_validaciones,08100,Portal Tunal Cable,,,,F10;F7,Acceso de TransMiCable en Portal Tunal. El cable es otra agencia en F7 (no es troncal). Casi sin entradas
+excluir_validaciones,40000,Cable Portal Tunal,,,,F10;F7,TransMiCable (Zona T Ciudad Bolívar): no es parte de la red troncal
+excluir_validaciones,40001,Juan Pablo II,,,,F10;F7,TransMiCable (Zona T Ciudad Bolívar): no es parte de la red troncal
+excluir_validaciones,40002,Manitas,,,,F10;F7,TransMiCable (Zona T Ciudad Bolívar): no es parte de la red troncal
+excluir_validaciones,40003,Mirador del Paraiso,,,,F10;F7,TransMiCable (Zona T Ciudad Bolívar): no es parte de la red troncal
+excluir_validaciones,40004,Bicicletero Mirador del Paraíso,,,,F10;F7,TransMiCable (Zona T Ciudad Bolívar): no es parte de la red troncal
+validaciones_otro_periodo,05001,Patio Bonito,5001,Patio Bonito,,F17;F18,"Cerrada por obras en agosto de 2026 (no aparece en F10) y reabierta en septiembre (F18); los servicios del GTFS de octubre paran en ella. Sus entradas salen de las validaciones de octubre de 2026 (F17), días de dias_demanda_otro_periodo en parametros_red.csv (R10, 8-dic-2026)"

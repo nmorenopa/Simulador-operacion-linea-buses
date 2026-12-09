@@ -291,3 +291,98 @@ Claude Code revisó los archivos y encontró problemas reales. Se corrigieron as
   siendo válido como dato de contexto.
 
 Las tasas no cambian, salvo en el redondeo (máximo 0,1 pasajeros por hora).
+
+## 2026-12-08 — Paso 6 (Fase 3): la red troncal completa
+
+**Quién:** la IA escribió los scripts y la tabla de equivalencias. El equipo revisa
+`red/equivalencias_estaciones.csv` y `red/diagnostico_red.md`.
+
+**Decisiones del equipo de este día:** todos los servicios troncales reales, sin los 110–117; solo
+días hábiles en las franjas pico; las variantes cortas, como servicios aparte; zona = troncal de la
+estación; escala de demanda 1,0; un Dijkstra por estación de origen (en el simulador).
+
+### Qué se hizo
+- `scripts/paso6_red.py` lee el GTFS completo (F7), el GeoJSON (F3) y las validaciones (F10) y genera
+  `red/estaciones_red.csv`, `red/servicios_red.csv`, `red/tramos_red.csv`, `red/ciclos_red.csv` y
+  `red/diagnostico_red.md`. `generar_red_json.py` arma `datos/red_troncal.json`.
+- Se usan **los mismos métodos de la Fase 2** (tiempo de tramo, franja por hora de salida, flota
+  minuto a minuto, entradas por hora en días hábiles). Por eso el B28 y el F28 de la red dan
+  **exactamente** lo mismo que `ruta_fb28.json`. El generador lo comprueba cada vez.
+- El proceso es reproducible: dos corridas seguidas dan archivos idénticos byte a byte (salvo la
+  fecha `generado` del JSON). Regenerar todo no cambia ningún dato de la Fase 2.
+
+### Lo que se encontró en los datos
+- **113 servicios** (95 códigos) y **143 estaciones**. 31 servicios tienen viajes parciales además del
+  recorrido principal. El S46 y el S43 tienen un registro para la mañana y otro para la tarde, con el
+  mismo recorrido.
+- **Portal Usme T3A** es una parada del GTFS sin estación padre, a 17 m de Portal Usme: se unió a
+  Portal Usme. Con eso el B72 y el H72 quedan como pareja exacta.
+- **Temporales de la Caracas:** Calle 22, Calle 57, Flores, Av. 39, Marly y Av. Jiménez tienen en F10
+  un código "Temporal …" aparte; se sumaron. El GeoJSON (editado en noviembre de 2026) ya ubica las
+  temporales: en Av. Jiménez, Calle 22, Calle 57 y Flores, a entre 198 y 355 m de la coordenada del
+  GTFS. Se usa la del GeoJSON, como en la Fase 2.
+- **Corral Portal Dorado** suma el 44 % de las entradas de Portal El Dorado en la mañana. Se sumó al
+  portal; conviene que el equipo lo confirme.
+- **Sin servicio troncal en día hábil**, aunque tienen entradas en F10: Calle 76 (unas 2.560/h en la
+  tarde) y Ricaurte de la Calle 13. No se suman a ninguna estación: no hay dato de a dónde van.
+- **Patio Bonito** no aparece en F10: demanda 0.
+- **Zona Z** (Tibanica, Los Laureles, Islandia): solo el A61 en la mañana y el Z61 en la tarde. En
+  cada escenario, esas estaciones tienen solo salida o solo llegada.
+- **Franjas pico de la red:** la de la mañana (05:30–08:30) es la de más entradas. En la tarde, la de
+  más entradas es 15:45–18:45; la ventana usada (17:00–20:00) recoge el 80 % de ese máximo.
+- **Flota base:** 1.634 buses en la mañana y 1.641 en la tarde (suma de los ciclos).
+
+## 2026-12-08/09 — Paso 6: ajustes tras la revisión del equipo (decisiones R1–R12)
+
+**Quién:** el equipo decidió (R1–R12 en `docs/plan_fase3.md`); la IA buscó los datos que faltaban,
+cambió los scripts y verificó.
+
+### Qué se hizo
+- **Insumos nuevos que se editan a mano:** `red/parametros_red.csv` (franjas, días de la demanda y
+  zonas fuera) y `red/paleta_colores.csv` (colores). `red/equivalencias_estaciones.csv` cambió:
+  - Ricaurte de la Calle 13 se suma a Ricaurte;
+  - Patio Bonito toma sus entradas de octubre (tipo nuevo `validaciones_otro_periodo`);
+  - las estaciones de la zona Z salen;
+  - la justificación de Calle 76 y del corral de Portal El Dorado quedó con lo que se encontró.
+- **Fuente nueva F17:** las validaciones de octubre de 2026, bajadas del portal oficial de
+  TransMilenio (CC BY 4.0). Del mismo portal se bajó el archivo de agosto, y su huella SHA-256 es
+  idéntica a la de F10: la copia de GitHub que se usaba es el archivo oficial.
+- `paso6_red.py`:
+  - usa las franjas de la red (tarde 15:45–18:45) y los días del 24 al 31 de agosto;
+  - quita los servicios sin pareja de vuelta en ningún escenario y comprueba que en cada escenario
+    todo servicio activo corre con su pareja;
+  - comprueba que no quede ninguna estación de la zona Z;
+  - asigna el color de la paleta.
+
+  El diagnóstico tiene una sección nueva de oferta y demanda (R11).
+- `generar_red_json.py`:
+  - S19 queda aprobado, y hay supuestos nuevos S22–S25;
+  - las zonas traen su color;
+  - el FB28 se compara con la Fase 2 solo en la mañana, que es la que tiene la misma franja.
+- `tests/test_red_troncal.py`: 31 pruebas. La suite completa da 780 pruebas, todas bien.
+- `regenerar_todo.py` da archivos idénticos byte a byte; de la Fase 2 solo cambia la fecha
+  `generado` de `ruta_fb28.json`, y se dejó la versión entregada.
+
+### Lo que se encontró en los datos
+- **La red cambió el 22 de agosto:** Calle 76 cerró (unas 31.000 entradas diarias hasta el 21 y 0
+  desde el 22), Calle 72 abrió (0 antes y unas 31.500 después), Héroes subió un 36 % y Flores bajó un
+  22 %. Con el promedio de todo agosto, Calle 72 tenía un tercio de su demanda. Por eso solo se usan
+  los 6 días hábiles desde el cambio.
+- **Ricaurte (Calle 13):** en el GTFS su código no tiene ningún andén (todos los andenes son de Ricaurte
+  NQS) y sus validaciones son estables todo agosto (unas 5.000 diarias): es un acceso del mismo
+  complejo.
+- **Patio Bonito:** en octubre tiene entradas todos los días, con un regreso gradual (unas 6.800
+  diarias del 1 al 16 y unas 8.300 del 19 al 30). Biblioteca Tintal tiene unas 3.250 entradas diarias
+  menos que en agosto: parte de los usuarios volvió a Patio Bonito.
+- **Servicios sin pareja (23):** A52, A61, B26, B50, B55, C50, C73, D55, E48, F26, G52, G53, H75 (una
+  variante), H76, J70, J73, J76, K53, K54 (una variante), L18 (una variante), S43 (una variante), S48 y
+  Z61. Al quitarlos salen Tibanica, Los Laureles e Islandia. Quedan **90 servicios (76 códigos) y 140
+  estaciones**, y la red de cada escenario es fuertemente conexa.
+- **Franjas:** con los días del 24 al 31 de agosto, 05:30–08:30 y 15:45–18:45 siguen siendo las de
+  más entradas (178.261 y 156.878 entradas por hora, con Patio Bonito).
+- **Flota y demanda (R11):** en la mañana salen 1.175 buses por hora (293.833 plazas) para unos
+  217.000 pasajeros por hora con evasión (1,35 plazas por pasajero); en la tarde, 1,48. La presión
+  está en los portales en la mañana: en Portal El Dorado hay 0,67 pasajeros por cada plaza que sale de
+  la estación. En la tarde, en Las Aguas hay 0,37.
+- **Colores:** ni el GTFS de octubre (todo `#FF0000`) ni el del Banco Mundial (sin servicios troncales)
+  traen los colores por letra; vienen de la paleta del equipo (F19).

@@ -1,0 +1,375 @@
+# Plan de la Fase 3 — Red troncal completa con grafos
+
+> **Aprobado por Nicolás el 8-dic-2026** (decisiones D1–D4 en §2). La teoría y el pseudocódigo de
+> cada TDA nuevo están en `docs/guia_grafos.md`. Sigue el mismo esquema de la Fase 2
+> (etapas en orden, piezas pequeñas, aprobación de Nicolás antes de tocar `simulador/` o `api/`).
+> Respeta todas las reglas de `CLAUDE.md` y `docs/contexto.md` §4 y §5.
+
+## 0. Punto de partida (lo que ya existe)
+
+| Capa | Hoy | Qué limita para la red |
+|---|---|---|
+| 1 · `estructuras/` | 9 TDA propios: Nodo, ArregloDinamico, Pila, Cola, ColaPrioridad, ColaCircular, AVL, Montículo (mín. y máx.), Árbol de segmentos | **No hay grafo**. El montículo de **mínimos** está probado pero sin uso: es justo lo que pide Dijkstra |
+| 1 · `simulador/` | Un solo servicio (FB28) como **anillo de 26 andenes** en una `ColaCircular`; el id de cada `Parada` es su posición en el anillo | Todo supone "un anillo": `validar_ruta`, `_crear_tramos`, `_elegir_destino`, `_fin_de_sentido`, `_portal_mas_cercano` (ya compara portales, pero recorriendo el anillo) |
+| 2 · `api/` | 13 endpoints, un `Simulador` en memoria con candado | `ruta`, `sector` y `reiniciar` hablan de **una** ruta |
+| 3 · `web/` | Leaflet, una polilínea, buses animados con `requestAnimationFrame` | Pensada para ~50 buses y 13 estaciones |
+| datos | `ruta_fb28.json` generado por scripts reproducibles | El GTFS **completo** (`GTFS_20261013.zip`, 120 MB) y las validaciones de **todas** las troncales ya están en `fuentes_crudas/` |
+
+**Tamaño real de la red troncal** (medido del GTFS con un script de lectura, 8-dic):
+121 registros de ruta troncal (agencia 1) que son 103 códigos de servicio; sin los 110–117
+(excluidos el 8-dic) quedan **113 registros y 95 códigos** (lista en el anexo A), **144 estaciones** atendidas, **774 conexiones dirigidas**
+estación → estación, 179 recorridos distintos (patrones de paradas) de ~13 paradas en promedio.
+El GeoJSON oficial trae 152 estaciones con coordenadas. Es decir: **los datos para todas las
+troncales ya están descargados**; no hay que salir a buscar nada nuevo.
+
+## 1. Idea central (qué es un grafo aquí y por qué hace falta)
+
+Un **grafo** es un conjunto de **vértices** (puntos) unidos por **aristas** (flechas). Si las
+flechas tienen sentido es **dirigido**; si llevan un número (tiempo, distancia) es **ponderado**.
+Con un solo anillo bastaba una cola circular; con más de 100 servicios que se cruzan, comparten
+estaciones y se saltan paradas (los expresos), la pregunta "¿cómo llega este pasajero de A a B?"
+ya no tiene una sola respuesta: eso es un grafo.
+
+Se proponen **dos grafos construidos con el mismo TDA** (un solo código, dos usos, fácil de
+defender):
+
+1. **Grafo físico** — vértice = estación (144); arista dirigida = "algún servicio va de esta
+   estación a la siguiente sin parar en medio", peso = segundos del GTFS. Sirve para el mapa,
+   para comprobar que la red está conectada y para contar estaciones a distancia k.
+2. **Grafo de servicios** (grafo "expandido") — vértice = (estación, servicio), unos 2.400, más
+   un vértice de "entrada/salida" por estación. Aristas:
+   - **viaje**: (E1, B28) → (E2, B28), peso = tiempo del tramo;
+   - **abordar**: estación → (estación, servicio), peso = espera estimada (medio intervalo entre buses);
+   - **bajar**: (estación, servicio) → estación, peso 0.
+   Así un **transbordo** es bajar + abordar otro servicio, y queda castigado por su espera.
+   Dijkstra sobre este grafo devuelve el **itinerario real**: qué servicio tomar y dónde cambiar.
+
+| Algoritmo | Pregunta del operador o del pasajero | Estructura propia que usa |
+|---|---|---|
+| **BFS** (recorrido por anchura) | ¿Con cuántos transbordos como mínimo llego? ¿Qué estaciones quedan a ≤ k paradas? | `Cola` |
+| **DFS** (recorrido en profundidad) | ¿La red está conectada? Si cierro una estación, ¿quién queda aislado? (validación de datos y de incidentes) | `Pila` |
+| **Dijkstra** | Camino de **menor tiempo** (itinerario del pasajero) y portal más cercano para el despacho (Dijkstra con varias fuentes) | `Monticulo("minimos")` — **por fin en uso** |
+| (opcional) **Kruskal** + conjuntos disjuntos | Red mínima que conecta todas las estaciones (solo si sobra tiempo; tiene menos relación con la operación) | nueva `ConjuntosDisjuntos` |
+
+## 2. Decisiones (D1–D4 aprobadas el 8-dic; D5–D8 se confirman en la etapa 2)
+
+| # | Decisión | Resultado |
+|---|---|---|
+| D1 | ¿Todos los servicios o una selección? | **Aprobado:** todos los servicios reales del anexo A (sin los 110–117, excluidos por decisión del equipo) **existen siempre** en la red. La simulación detallada (buses circulando y fichas de estación) **solo se activa** para la troncal o los servicios que la interfaz seleccione. Ver §2.1 |
+| D2 | Origen–destino del pasajero (no hay matriz OD pública) | **Aprobado:** el destino se sortea **proporcional a la demanda** de cada estación, solo entre las alcanzables, en la hora pico general de Bogotá (mañana y tarde). La interfaz mostrará **hacia qué zonas** va la gente en cada franja. Supuesto nuevo, declarado |
+| D3 | Escala de demanda | **Aprobado:** factor `escala_demanda` con valor por defecto **1,0 (el sistema real)**. Se baja solo si una prueba de rendimiento lo exige, y se avisa |
+| D4 | Rendimiento de Dijkstra | **Aprobado:** **un solo Dijkstra por estación de origen** y se guarda su árbol de caminos mínimos (`guia_grafos.md` §8.1). Como máximo 144 cálculos en toda la simulación |
+| D5 | Representación del grafo | **Lista de adyacencia**: `ArregloDinamico` (vértices por id) de `ArregloDinamico` de aristas. Se explica por qué no matriz: 2.400² = 5,8 millones de celdas casi vacías |
+| D6 | Nombres → id de estación sin `dict` de Python | **AVL con clave = nombre** (búsqueda exacta y por prefijo con `rango`). Reutiliza el AVL |
+| D7 | Compatibilidad con la Fase 2 | El FB28 se vuelve **una red de un solo servicio**. Las 749 pruebas actuales deben seguir pasando (con ajustes mínimos de nombres si hace falta) |
+| D8 | Estructuras de la Fase 2 en la red | AVL: clave `(espera, id)` sigue global, se agrega `id_servicio` al pasajero para filtrar. Montículo de máximos: alertas de toda la red. Árbol de segmentos: **uno por servicio** (cada servicio sigue siendo un recorrido lineal de andenes) |
+
+### 2.1 Cómo encajan D1 y D3: dos niveles de detalle (**aprobado el 8-dic**)
+
+Simular a escala 1,0 **toda** la red con buses y pasajeros individuales es muy pesado para Python
+y para el navegador. Por eso D1 se traduce en **dos niveles**:
+
+| Nivel | Qué cubre | Siempre activo | Qué se calcula |
+|---|---|---|---|
+| **Red** (macro) | Todas las estaciones y servicios | Sí | Llegadas por estación a escala real, destinos sorteados (D2), itinerarios con Dijkstra (D4) y **flujos agregados**: cuánta gente va de cada zona a cada zona y cuánta espera por estación. Son contadores, no objetos `Pasajero` |
+| **Detalle** (micro) | La troncal o los servicios seleccionados | Solo al seleccionarlos | Lo de la Fase 2: buses que circulan, `Pasajero` individuales en las colas, AVL, alertas, árbol de segmentos y ficha de estación |
+
+Detalles que se cierran en la etapa 2:
+- Qué pasa con un pasajero del nivel detalle que hace transbordo a un servicio **no activo**: se
+  propone que salga del detalle y siga como flujo del nivel red.
+- Qué es una **zona** para el mapa de flujos: la troncal de la estación es lo más simple. El GeoJSON
+  no trae la troncal en un campo, así que la etapa 0 tiene que deducirla de los servicios o del código de estación.
+- Al activar una troncal, ¿arranca vacía o se "precalienta" con el estado del nivel red? Se propone
+  precalentar: las colas arrancan con la espera que ya traía el nivel red.
+
+## 3. Reglas que no cambian
+
+- El equipo implementa `estructuras/` y `simulador/`; la IA da pistas, pseudocódigo, pruebas y revisa.
+- Nada de `heapq`, `networkx`, `dict`/`list` guardados dentro del Simulador: solo estructuras propias.
+- La API no tiene lógica de negocio; el navegador manda el reloj; `textContent`; `app.mount` al final.
+- Toda cifra sale de un script reproducible (`regenerar_todo.py`) con su fuente F#.
+- `legacy/` no se toca.
+
+## 4. Etapas (por capas, en orden; los carriles marcados ‖ van en paralelo)
+
+### Etapa 0 — Datos de la red (IA, en paralelo con la etapa 1) ‖
+
+Lo hace la IA porque es integración de datos, no estructuras; el equipo revisa.
+
+1. Script `datos/investigacion/scripts/paso6_red.py`: del GTFS completo saca servicios troncales,
+   patrones de paradas por sentido, tiempos de tramo (mediana por franja) e intervalos entre
+   buses por franja (para el peso de "abordar" y para la flota).
+2. Cruce con el GeoJSON (coordenadas, nombres oficiales) y con las validaciones (demanda por
+   estación y franja). Reporte de estaciones que no casan.
+3. Genera `datos/red_troncal.json` (estaciones, servicios, tramos, escenarios mañana/tarde) y
+   actualiza `fuentes.md` y `resumen_datos.md`.
+4. Prueba: el JSON se regenera idéntico; cada servicio del FB28 coincide con `ruta_fb28.json`.
+
+Decisiones del 8-dic para esta etapa: solo **días hábiles (lunes a viernes) en las franjas pico**
+de mañana y tarde; las **variantes cortas** (B12, F23, G12, H75, J23, K54, L18, S43, S46) se incluyen
+como servicios **aparte**; **zona = troncal** de la estación.
+
+**Entregable:** `red_troncal.json` + diagnóstico (servicios, estaciones, huecos). **Parada.**
+
+**Estado (9-dic): hecha, con los ajustes R1–R12 aplicados.** Archivos: `scripts/paso6_red.py`,
+`generar_red_json.py`, `red/` (CSV, equivalencias, `parametros_red.csv`, `paleta_colores.csv` y
+`diagnostico_red.md`), `datos/red_troncal.json` y `tests/test_red_troncal.py` (31 pruebas). La red
+tiene **140 estaciones y 90 servicios (76 códigos)**, es fuertemente conexa en cada escenario y todo
+servicio activo corre con su pareja. El FB28 de la red coincide exactamente con la Fase 2 en la mañana,
+y el proceso es reproducible.
+
+**Revisión del equipo (8-dic): decisiones.** Aplicadas a los datos el 9-dic; valen para todas las
+etapas siguientes.
+
+| # | Decisión | Detalle |
+|---|---|---|
+| R1 | **S19 aprobado** | Peso de una estación como destino en la mañana = sus entradas de la tarde, y al revés (viajes casa–trabajo) |
+| R2 | **Franjas reales de la red** | Mañana 05:30–08:30 y **tarde 15:45–18:45** (las 3 horas con más entradas de toda la red; se mantienen con los días del 24 al 31 de agosto). Son ventanas propias de la red: `ruta_fb28.json` (Fase 2) no cambia. El FB28 de la red se sigue comparando con la Fase 2 solo en la mañana |
+| R3 | **Corral Portal Dorado = parte de Portal El Dorado** | Es una zona de torniquetes del mismo portal, junto a los alimentadores. Ya estaba así: sus entradas se suman al portal y no es una estación aparte |
+| R4 | **Sin servicios sin pareja** | Se quitan los 23 servicios que no tienen pareja de vuelta en ningún escenario (A52, A61, B26, B50, B55, C50, C73, D55, E48, F26, G52, G53, H76, J70, J73, J76, K53, S48, Z61 y las variantes H75, K54, L18 y S43 de 1 a 7 viajes al día). Quedan **90 servicios (76 códigos)**, todos con su anillo de ida y vuelta (`ColaCircular`). Costo conocido: se pierde el 11 % de las salidas de la mañana y el 9 % de la tarde, así que la red tendrá algo más de congestión que la real |
+| R5 | **Sin zona Z** | Tibanica, Los Laureles e Islandia salen solas con R4 (solo las atendían el A61 y el Z61). Quedan **140 estaciones** y la red de cada escenario es fuertemente conexa |
+| R6 | **Sin incidencias por obras** | El simulador no modela cierres ni eventos sociales: la red es la que describe el GTFS de octubre de 2026 |
+| R7 | **Periodo de la demanda de la red: días hábiles del 24 al 31 de agosto (6 días)** | Las validaciones muestran que la red cambió el 22 de agosto: Calle 76 cerró (de unas 31.000 entradas diarias a 0), Calle 72 abrió (de 0 a unas 31.500), Héroes subió un 36 % y Flores bajó un 22 %. Desde ese día la red es la del GTFS. Con el promedio de todo agosto, Calle 72 quedaría con un tercio de su demanda real |
+| R8 | **Calle 76: fuera** | Cerrada desde el 22 de agosto y sin servicio en el GTFS. Con R7 su demanda ya está en las estaciones vecinas (dato real, sin repartir a mano) |
+| R9 | **Ricaurte (Calle 13): se suma a Ricaurte** | En el GTFS el código 12003 no tiene ningún andén (todos están en Ricaurte NQS, 7111) y sus validaciones son estables todo agosto: es un acceso del mismo complejo, como el corral |
+| R10 | **Patio Bonito: se mantiene, con demanda real de octubre** | Tiene servicios en el GTFS de octubre, pero en agosto estaba cerrada por obras (reabrió en septiembre, F18). Sus entradas salen de las validaciones oficiales de octubre de 2026 (F17), días hábiles del 19 al 30, cuando ya se había estabilizado: 1.446 entradas por hora en la mañana y 186 en la tarde |
+| R11 | **Flota del GTFS, sin escalar** | Es la operación oficial programada; TransMilenio no programa buses por los colados. La demanda sí se corrige (× 1,2191). Coherencia (mañana): 1.175 salidas por hora × 250 = 293.833 plazas por hora frente a 217.318 pasajeros por hora con evasión (1,35 plazas por pasajero); en la tarde, 1,48. Como cada pasajero ocupa su puesto solo en parte del recorrido, la oferta alcanza en el total, pero queda justa en los portales y en el sentido cargado: ahí debe aparecer la congestión (sección 5 de `red/diagnostico_red.md`) |
+| R12 | **Colores por letra de destino** (`docs/paleta_de_colores_transmilenio.md`) | Servicios: el color de su letra; rutas fáciles (1–8) en negro `#000000` con texto blanco; **Soacha (S) con el de Portal Sur, `#009EDF`**; la F con el rojo de la paleta (`#DD0615`). Estaciones: el color de su zona. Este GTFS trae `#FF0000` en todos los servicios, así que el color sale de la paleta (F19) y no del GTFS. Sin TransMiCable |
+
+Las tres preguntas abiertas quedaron resueltas por el equipo el 8-dic (Patio Bonito con datos reales,
+Soacha con `#009EDF` y la F con el rojo de la paleta). Sobre la fuente de la paleta: el `routes.txt` del
+GTFS **no** trae los colores por letra (ni el de octubre de 2026 ni el de 2025 del Banco Mundial); los
+créditos citan la paleta del equipo y el manual de TransMilenio (ver `datos/investigacion/fuentes.md`, F19).
+
+### Etapa 1 — Capa 1: el grafo como TDA (`estructuras/`, equipo) ‖
+
+1. `estructuras/grafo.py`: `Grafo(dirigido=True)` con `agregar_vertice`, `agregar_arista(u, v, peso)`,
+   `vecinos(u)`, `cantidad_vertices`, `cantidad_aristas`, `existe_arista`. Genérico: no sabe de buses.
+2. `estructuras/recorridos.py` (o métodos del grafo): `bfs(origen)` → distancias en aristas y
+   predecesores; `dfs(origen)` → alcanzables; `componentes_conexas()`; `dijkstra(origen | varias fuentes)`
+   → distancias y predecesores; `reconstruir_camino(predecesores, destino)` → `Pila`/`ArregloDinamico`.
+3. Pruebas pytest (las escribe cada integrante o se hacen después; decisión del 8-dic): grafos de libro (5–6 vértices) con resultado calculado a
+   mano, pesos iguales (Dijkstra = BFS), vértices inalcanzables, ciclos, grafo vacío, error con
+   peso negativo (Dijkstra no lo admite y debe decirlo).
+4. `explicacion_estructuras.md` §5: definición, complejidades (BFS/DFS O(V + E), Dijkstra con
+   montículo O((V + E) log V)) y por qué lista de adyacencia.
+
+**Entregable:** grafo + 3 algoritmos con pruebas en verde. **Parada.**
+
+### Etapa 2 — Uso y aplicación (diseño, equipo + IA redacta)
+
+Cerrar por escrito, en `explicacion_estructuras.md` §6 y `contexto.md` §5, las decisiones D1–D8:
+qué vértices y aristas tiene cada grafo, qué pregunta responde cada algoritmo, cómo cambian el
+AVL, el montículo y el árbol de segmentos, y los supuestos nuevos (D2, D3, peso del transbordo).
+Se hace en **una sola sesión corta** con base en este plan.
+
+**Entregable:** decisiones firmadas. **Parada.**
+
+### Etapa 3 — Capa 1: implementar el uso en `simulador/` (equipo con Nicolás)
+
+Por bloques pequeños, como en la Fase 2:
+
+- **A. Carga de la red** — `simulador/red.py` (`cargar_red`, `validar_red`), análogo a `ruta.py`.
+  Construye los dos grafos y el AVL de nombres. Valida con DFS que la red esté conectada.
+- **B. Servicio como recorrido** — cada servicio = su `ColaCircular` de andenes (lo que hoy es la
+  ruta del bus); `Bus.numero_ruta` ya existe. `Parada` pasa a ser (estación, sentido) con una cola
+  por servicio, o una cola por andén que solo sube a quien va en ese servicio (decidir en etapa 2).
+- **C. Hito de 3 servicios** — FB28 + dos que lo crucen (por ejemplo uno de la Calle 26 y uno de la
+  Caracas). Aquí se prueban los transbordos a mano antes de escalar.
+- **D. Pasajero con itinerario** — al nacer: origen, destino (D2) y el itinerario de Dijkstra como
+  `Cola` de tramos (servicio, estación donde bajar). Al bajar en un transbordo, entra a la cola del
+  siguiente servicio. Memoización por origen (D4).
+- **E. Despacho y alertas en red** — `_portal_mas_cercano` → Dijkstra con varias fuentes (todos los
+  portales). Montículo de alertas sin cambios de regla; árbol de segmentos por servicio.
+- **F. Red completa** — todos los servicios en el nivel red y activación por troncal en el nivel detalle (§2.1); medir tiempo por tick.
+
+Pruebas en cada bloque (IA): regresión del FB28, transbordo forzado en una red de juguete,
+conservación de pasajeros (nadie se pierde ni se duplica), semilla 42 reproducible.
+
+**Entregable:** simulador de la red, pruebas en verde. **Parada.**
+
+### Etapa 4 — Capa 2: API (Nicolás + IA)
+
+Endpoints nuevos, cada uno una llamada a un método del Simulador:
+
+| Método | Endpoint | Llama a |
+|---|---|---|
+| GET | `/api/red` | estaciones, servicios y tramos (una vez, para dibujar) |
+| GET | `/api/servicios` | lista de servicios con su color y estado |
+| GET | `/api/estaciones?buscar=texto` | búsqueda por prefijo en el AVL de nombres |
+| GET | `/api/camino?origen&destino&criterio=tiempo\|transbordos` | Dijkstra o BFS |
+| GET | `/api/alcance?origen&paradas=k` | BFS limitado |
+| GET | `/api/sector?servicio&desde&hasta` | árbol de segmentos del servicio |
+| POST | `/api/reiniciar` | ahora acepta `servicios` activos y `escala_demanda` |
+| POST | `/api/cerrar_estacion` (opcional) | quita la estación del grafo y recalcula (DFS muestra quién queda aislado) |
+
+Los 13 actuales se conservan. Pruebas con `TestClient` (IA).
+
+**Entregable:** API documentada en el docstring y en `/docs`. **Parada.**
+
+### Etapa 5 — Capa 3: interfaz web (mayormente IA)
+
+1. Mapa con las 144 estaciones y los servicios coloreados por troncal; filtro de servicios.
+2. Buses en una capa **canvas** de Leaflet (`preferCanvas`) para que cientos de buses no traben la página.
+3. **Planificador de viaje**: el usuario elige origen y destino, la web pide `/api/camino` y
+   pinta el itinerario (tramos por servicio, transbordos, tiempo total); comparar "menor tiempo"
+   (Dijkstra) vs "menos transbordos" (BFS) lado a lado.
+4. **Modo didáctico**: animación paso a paso de Dijkstra (vértices visitados en orden) para la
+   sustentación; la API devuelve el orden de visita, el JS solo lo anima.
+5. Paneles de la Fase 2 adaptados a la red (alertas, esperas, sector por servicio).
+6. Pruebas de humo con Playwright.
+
+**Entregable:** interfaz completa. **Parada.**
+
+### Etapa 6 — Cierre
+
+`contexto.md`, `manual_usuario.md`, `explicacion_estructuras.md`, `registro_uso_ia.md`, fuentes IEEE
+y capturas. (El video se produce en `../video-remotion/` con su propio guion.)
+
+## 5. Cómo se agiliza
+
+- **Dos carriles en paralelo:** la IA hace la etapa 0 (datos) mientras el equipo escribe el grafo
+  (etapa 1). Cuando ambos terminan, la etapa 2 es una sola sesión de decisiones.
+- **Pruebas primero:** la IA entrega las pruebas de cada pieza antes de que el equipo la escriba;
+  "terminado" = pruebas en verde.
+- **Hito de 3 servicios** antes de la red completa: los errores de transbordo se ven en pequeño.
+- **Reutilizar lo ya hecho:** montículo de mínimos (Dijkstra), Cola (BFS), Pila (DFS y camino),
+  AVL (nombres), ColaCircular (recorrido de cada servicio). Solo una estructura nueva: el grafo.
+- **Web por versiones:** primero mapa + planificador (lo más vistoso para sustentar), después paneles.
+
+## 6. Riesgos
+
+| Riesgo | Plan B |
+|---|---|
+| Python lento con toda la red | `escala_demanda`, servicios activos, memoización de Dijkstra |
+| Estaciones del GTFS que no casan con el GeoJSON | Tabla de equivalencias en el script, revisada por el equipo |
+| Supuesto OD discutible en la sustentación | Declararlo y mostrar que el modelo funciona igual con cualquier matriz |
+| Tiempo | Kruskal, cierre de estaciones y modo didáctico son opcionales; el núcleo es grafo + BFS + DFS + Dijkstra + transbordos |
+
+## Anexo A. Servicios troncales del GTFS (agencia 1, feed del 13-oct-2026)
+
+Leído de `GTFS_20261013.zip` el 8-dic-2026 (solo lectura). Son **121 registros de ruta** del GTFS
+que corresponden a **103 códigos de servicio**: los servicios 1–8 tienen un registro por sentido y
+algunos (B12, F23, G12, H75, J23, K54, L18, S43, S46) traen una variante corta aparte. "Recorrido
+principal" es el patrón de paradas con más viajes; "Viajes" cuenta todos los calendarios del feed.
+Por convención de TransMilenio la letra indica la zona de destino. **Los 110–117 (8 registros, 25 viajes
+cada uno) se excluyen por decisión del equipo (8-dic)**: no aparecen en la tabla. Quedan 113 registros y 95 códigos.
+Después, con R4, se quitaron los 23 registros sin pareja de vuelta en ningún escenario: el simulador usa
+**90 registros (76 códigos)**. La tabla queda completa como referencia; la lista de los quitados está en
+`datos/investigacion/red/diagnostico_red.md`.
+
+| Código | Nombre en el GTFS | Recorrido principal | Paradas | Viajes |
+|---|---|---|---|---|
+| 1 | Universidades | Portal El Dorado – C.C Nuestro Bogotá → Universidades CityU | 14 | 724 |
+| 1 | Portal Eldorado | Universidades CityU → Portal El Dorado – C.C Nuestro Bogotá | 14 | 711 |
+| 2 | Museo Nacional | Portal 20  de Julio → Museo Nacional | 11 | 555 |
+| 2 | Portal 20 de Julio | Museo Nacional → Portal 20  de Julio | 11 | 548 |
+| 3 | Corferias | Portal Tunal → Corferias | 17 | 581 |
+| 3 | Portal Tunal | Corferias → Portal Tunal | 17 | 604 |
+| 4 | Héroes | Portal Sur - JFK Coop. Financiera → Héroes - Colmena Seguros | 24 | 613 |
+| 4 | Portal Sur | Héroes - Colmena Seguros → Portal Sur - JFK Coop. Financiera | 24 | 604 |
+| 5 | Av. Jiménez | Portal Américas → Avenida Jiménez | 18 | 663 |
+| 5 | Portal Américas | Avenida Jiménez → Portal Américas | 19 | 673 |
+| 6 | Calle 72 | Portal 80 → Calle 72 - Areandina | 14 | 601 |
+| 6 | Portal 80 | Calle 72 - Areandina → Portal 80 | 14 | 614 |
+| 7 | Polo FINCOMERCIO | Portal Suba → Polo - FINCOMERCIO | 16 | 579 |
+| 7 | Portal suba | Polo - FINCOMERCIO → Portal Suba | 16 | 606 |
+| 8 | Guatoque | Terminal → Guatoque - Veraguas | 27 | 567 |
+| 8 | Terminal | Guatoque - Veraguas → Terminal | 27 | 599 |
+| A52 | Flores Temporal | Portal Sur - JFK Coop. Financiera → Flores | 10 | 53 |
+| A60 | Calle 72 | Portal Américas → Calle 72 - Areandina | 11 | 608 |
+| A61 | Polo | Tibanica - Primavera → Polo - FINCOMERCIO | 14 | 167 |
+| B10 | Portal Norte | Portal 80 → Portal Norte - Unicervantes | 15 | 433 |
+| B11 | Terminal | Portal Sur - JFK Coop. Financiera → Terminal | 17 | 317 |
+| B12 | P. Norte | General Santander → Portal Norte - Unicervantes | 14 | 24 |
+| B12 | P. Norte | Portal Sur - JFK Coop. Financiera → Portal Norte - Unicervantes | 16 | 717 |
+| B13 | Portal Norte | Portal Tunal → Portal Norte - Unicervantes | 16 | 370 |
+| B16 | Terminal | Portal El Dorado – C.C Nuestro Bogotá → Terminal | 16 | 331 |
+| B18 | Terminal | Portal 20  de Julio → Terminal | 16 | 494 |
+| B23 | Alcalá | Portal El Dorado – C.C Nuestro Bogotá → Alcalá - Colegio S. Tomás Dominicos | 17 | 323 |
+| B26 | Alcalá | Portal Américas → Alcalá - Colegio S. Tomás Dominicos | 12 | 128 |
+| B27 | Portal Norte | Portal Tunal → Portal Norte - Unicervantes | 10 | 102 |
+| B28 | Portal Norte | Portal Américas → Portal Norte - Unicervantes | 13 | 432 |
+| B46 | P Norte | San Mateo → Portal Norte - Unicervantes | 9 | 252 |
+| B50 | Calle 161 | Portal Suba → Calle 161 | 13 | 35 |
+| B55 | Terminal | Portal 80 → Terminal | 16 | 52 |
+| B72 | Toberín | Portal Usme T3A → Toberín | 15 | 651 |
+| B74 | Portal Norte | Universidades CityU → Portal Norte - Unicervantes | 12 | 284 |
+| B75 | Portal Norte | Portal Usme → Portal Norte - Unicervantes | 21 | 612 |
+| C15 | Portal Suba | Portal Tunal → Portal Suba | 19 | 654 |
+| C17 | Portal Suba | Portal Usme → Portal Suba | 22 | 401 |
+| C19 | P.SUBA | Portal Américas → Portal Suba | 20 | 365 |
+| C25 | Portal Suba | Portal 20  de Julio → Portal Suba | 20 | 551 |
+| C30 | PORTAL SUBA | Portal Sur - JFK Coop. Financiera → Portal Suba | 15 | 194 |
+| C50 | P. Suba | Calle 161 → Portal Suba | 13 | 35 |
+| C73 | P.SUBA | Universidades CityU → Portal Suba | 10 | 53 |
+| D10 | Portal 80 | Portal Norte - Unicervantes → Portal 80 | 15 | 406 |
+| D20 | Portal 80 | Portal Usme → Portal 80 | 16 | 360 |
+| D21 | PORTAL 80 | Portal Tunal → Portal 80 | 15 | 416 |
+| D22 | Portal 80 | Portal Sur - JFK Coop. Financiera → Portal 80 | 16 | 504 |
+| D24 | P. 80 | Universidades CityU → Portal 80 | 12 | 511 |
+| D55 | Portal 80 | Terminal → Portal 80 | 16 | 58 |
+| E32 | NQS Calle 75 | Portal Américas → NQS Calle 75 | 13 | 500 |
+| E42 | 7 de Agosto | San Mateo → 7 de Agosto | 10 | 658 |
+| E48 | CAD | San Mateo → CAD | 11 | 154 |
+| F19 | P. Américas | Portal Suba → Portal Américas | 20 | 360 |
+| F23 | Banderas | Las Aguas - Centro Colombo Americano → Banderas | 10 | 9 |
+| F23 | P. Américas | Las Aguas - Centro Colombo Americano → Portal Américas | 12 | 660 |
+| F26 | Portal Américas | Alcalá - Colegio S. Tomás Dominicos → Portal Américas | 12 | 106 |
+| F28 | Portal Américas | Portal Norte - Unicervantes → Portal Américas | 13 | 381 |
+| F32 | Portal Américas | NQS Calle 75 → Portal Américas | 13 | 555 |
+| F51 | PORTAL AMÉRICAS | Museo Nacional → Portal Américas | 13 | 329 |
+| F60 | Portal Américas | Calle 72 - Areandina → Portal Américas | 11 | 569 |
+| G11 | Portal Sur | Terminal → Portal Sur - JFK Coop. Financiera | 17 | 310 |
+| G12 | G. Santander | Portal Norte - Unicervantes → General Santander | 14 | 9 |
+| G12 | P. Sur | Portal Norte - Unicervantes → Portal Sur - JFK Coop. Financiera | 16 | 742 |
+| G22 | Portal Sur | Portal 80 → Portal Sur - JFK Coop. Financiera | 16 | 495 |
+| G30 | PORTAL SUR | Portal Suba → Portal Sur - JFK Coop. Financiera | 15 | 219 |
+| G45 | Portal Sur | San Mateo → Portal Sur - JFK Coop. Financiera | 6 | 56 |
+| G47 | Portal Sur | Museo Nacional → Portal Sur - JFK Coop. Financiera | 12 | 514 |
+| G52 | Portal Sur | Flores → Portal Sur - JFK Coop. Financiera | 10 | 49 |
+| G53 | Portal Sur | Portal El Dorado – C.C Nuestro Bogotá → Portal Sur - JFK Coop. Financiera | 12 | 119 |
+| H13 | P. TUNAL | Portal Norte - Unicervantes → Portal Tunal | 16 | 421 |
+| H15 | Portal Tunal | Portal Suba → Portal Tunal | 19 | 668 |
+| H17 | Portal Usme | Portal Suba → Portal Usme | 22 | 374 |
+| H20 | Portal Usme | Portal 80 → Portal Usme | 16 | 424 |
+| H21 | PORTAL TUNAL | Portal 80 → Portal Tunal | 15 | 407 |
+| H27 | Portal Tunal | Portal Norte - Unicervantes → Portal Tunal | 10 | 105 |
+| H54 | Portal Usme | Portal El Dorado – C.C Nuestro Bogotá → Portal Usme | 17 | 456 |
+| H72 | P. Usme | Toberín → Portal Usme | 15 | 618 |
+| H75 | P.USME | Portal Norte - Unicervantes → Portal Usme | 21 | 596 |
+| H75 | P.USME | Avenida Jiménez → Portal Usme | 10 | 7 |
+| H76 | Portal Usme | Universidades CityU → Portal Usme | 10 | 60 |
+| H83 | Portal Usme | Museo Nacional → Portal Usme | 10 | 503 |
+| J23 | Aguas | Portal Américas → Las Aguas - Centro Colombo Americano | 12 | 667 |
+| J23 | Aguas | Banderas → Las Aguas - Centro Colombo Americano | 10 | 12 |
+| J24 | Universidades | Portal 80 → Universidades CityU | 12 | 527 |
+| J70 | Aguas | Portal Norte - Unicervantes → Las Aguas - Centro Colombo Americano | 12 | 56 |
+| J73 | UNIVERSIDADES | Portal Suba → Universidades CityU | 10 | 35 |
+| J74 | Universidades | Portal Norte - Unicervantes → Universidades CityU | 12 | 280 |
+| J76 | Universidades | Portal Usme → Universidades CityU | 10 | 33 |
+| K10 | P. ELDORADO | Portal 20  de Julio → Portal El Dorado – C.C Nuestro Bogotá | 15 | 387 |
+| K16 | PElDorado | Terminal → Portal El Dorado – C.C Nuestro Bogotá | 16 | 326 |
+| K23 | Portal Eldorado | Alcalá - Colegio S. Tomás Dominicos → Portal El Dorado – C.C Nuestro Bogotá | 17 | 287 |
+| K43 | P. ElDorado | San Mateo → Portal El Dorado – C.C Nuestro Bogotá | 15 | 670 |
+| K53 | P. ElDorado | Portal Sur - JFK Coop. Financiera → Portal El Dorado – C.C Nuestro Bogotá | 12 | 102 |
+| K54 | Portal Eldorado | Avenida Jiménez → Portal El Dorado – C.C Nuestro Bogotá | 11 | 1 |
+| K54 | Portal Eldorado | Portal Usme → Portal El Dorado – C.C Nuestro Bogotá | 17 | 468 |
+| L10 | P. 20 DE JULIO | Portal El Dorado – C.C Nuestro Bogotá → Portal 20  de Julio | 15 | 362 |
+| L18 | PORTAL 20 DE JULIO | Terminal → Portal 20  de Julio | 16 | 462 |
+| L18 | PORTAL 20 DE JULIO | Avenida Jiménez → Portal 20  de Julio | 7 | 3 |
+| L25 | Portal 20 de Julio | Portal Suba → Portal 20  de Julio | 20 | 523 |
+| L41 | Bicentenario | San Mateo → Bicentenario | 8 | 333 |
+| M47 | Museo Nacional | Portal Sur - JFK Coop. Financiera → Museo Nacional | 12 | 517 |
+| M51 | Museo Nacional | Portal Américas → Museo Nacional | 13 | 332 |
+| M83 | Museo Nacional | Portal Usme → Museo Nacional | 10 | 497 |
+| S41 | San Mateo | Bicentenario → San Mateo | 8 | 321 |
+| S42 | San Mateo | 7 de Agosto → San Mateo | 10 | 681 |
+| S43 | San Mateo | Portal El Dorado – C.C Nuestro Bogotá → San Mateo | 15 | 498 |
+| S43 | San Mateo | Portal El Dorado – C.C Nuestro Bogotá → San Mateo | 15 | 205 |
+| S43 | San Mateo | Ricaurte → San Mateo | 7 | 2 |
+| S45 | San Mateo | Portal Sur - JFK Coop. Financiera → San Mateo | 6 | 65 |
+| S46 | San Mateo | Portal Norte - Unicervantes → San Mateo | 9 | 151 |
+| S46 | San Mateo | Portal Norte - Unicervantes → San Mateo | 9 | 72 |
+| S48 | San Mateo | CAD → San Mateo | 11 | 185 |
+| Z61 | Tibanica | Polo - FINCOMERCIO → Tibanica - Primavera | 14 | 155 |

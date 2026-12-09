@@ -1,11 +1,13 @@
 # datos/
 
-Información de la ruta **Portal Américas ↔ Portal Norte (B28 / F28)** que lee el simulador.
+Información que lee el simulador: la ruta **Portal Américas ↔ Portal Norte (B28 / F28)** de la
+Fase 2 y la **red troncal completa** de la Fase 3.
 
 | Archivo | Qué es |
 |---|---|
 | `ruta_fb28.json` | Ruta lista para el simulador: andenes, tramos, tasas de llegada y flota de cada escenario. **No se edita a mano**: se genera. |
-| `investigacion/` | Datos de origen (CSV), fuentes, supuestos y la bitácora de la investigación. |
+| `red_troncal.json` | Red troncal completa (Fase 3): 140 estaciones, 90 servicios (con pareja de vuelta) y los dos escenarios. **No se edita a mano**: se genera. Ver la sección "Red troncal" al final. |
+| `investigacion/` | Datos de origen (CSV), fuentes, supuestos y la bitácora de la investigación. La red está en `investigacion/red/`. |
 
 **Para recalcular todo desde los datos crudos** (GTFS, GeoJSON y Excel de validaciones), desde la
 raíz del repositorio. Requiere `openpyxl` para leer el Excel:
@@ -91,3 +93,87 @@ JSON lo dice en su campo `licencia`).
 
 Las demás fuentes: el GeoJSON de estaciones (F3) es CC BY 4.0, y el GTFS (F7) no declara licencia.
 El código del repositorio puede tener su propia licencia; esta nota aplica a los datos.
+
+---
+
+## Red troncal (`red_troncal.json`, Fase 3)
+
+Se genera con dos scripts, igual que la ruta de la Fase 2:
+
+```
+python datos/investigacion/scripts/paso6_red.py      # datos crudos -> investigacion/red/*.csv (requiere openpyxl)
+python datos/investigacion/generar_red_json.py       # CSV -> red_troncal.json
+```
+
+`regenerar_todo.py` ya los incluye. El generador comprueba la forma del archivo y que el B28 y el F28
+de la red den **exactamente** lo mismo que `ruta_fb28.json` (recorrido y coordenadas; tiempos y flota
+en la mañana, que tiene la misma franja); si algo no cuadra, se detiene. Lo que salió del cruce de
+datos (qué casó, qué se excluyó y por qué) está en `investigacion/red/diagnostico_red.md`.
+
+Las decisiones del equipo del 8-dic-2026 (R1–R12, en `docs/plan_fase3.md`) están en dos archivos que
+se editan a mano: `investigacion/red/parametros_red.csv` (franjas, días de la demanda y zonas fuera)
+y `investigacion/red/paleta_colores.csv` (colores). Si se cambian, basta con correr los dos scripts.
+
+El JSON trae los datos, **no el grafo armado**: construirlo con el TDA `Grafo` es trabajo del
+simulador (etapa 3). Los ids son posiciones (0, 1, 2…), para usarlos como vértices.
+
+```
+{
+  "num_estaciones": 140, "num_servicios": 90,
+  "zonas":      [ ... 11 zonas ... ],
+  "estaciones": [ ... 140 estaciones ... ],      <- vértices del grafo físico
+  "servicios":  [ ... 90 servicios ... ],        <- recorridos: de ahí salen las aristas
+  "global":     { ... },
+  "escenarios": { "manana": { ... }, "tarde": { ... } },
+  "supuestos":  { "S16": "...", ... }
+}
+```
+
+### `estaciones`
+
+`id`, `codigo` (código oficial de F3), `nombre` (el del GTFS), `lat`, `lon` (geometría de F3),
+`zona` (letra), `linea` (la columna "Línea" de las validaciones, por ejemplo "Zona B AutoNorte") y
+`es_portal` (9 portales según F3).
+
+### `zonas`
+
+Las 11 zonas de las estaciones de la red: A, B, C, D, E, F, G, H, J, K y L (la Z quedó fuera, R5). La
+F tiene dos líneas (Av. Américas y Calle 13). Sirven para los mapas de "hacia qué zonas va la gente".
+Cada zona trae `codigo`, `lineas`, `num_estaciones`, `color` y `color_texto` (el de su letra en la
+paleta, R12): con ellos se pintan las estaciones.
+
+### `servicios`
+
+Un servicio es un **registro de ruta troncal del GTFS** (cada sentido es uno: B28 y F28 son dos).
+Solo están los que tienen **pareja de vuelta** en algún escenario (R4): sin vuelta no hay anillo.
+
+| Campo | Qué es |
+|---|---|
+| `codigo`, `route_id`, `nombre` | Código del servicio (B28), id del GTFS y destino que muestra el bus |
+| `tipo` | `troncal` o `facil` (rutas fáciles 1–8, sin letra) |
+| `zona_destino` | Letra del código (convención de TransMilenio). Puede no ser una zona de `zonas`: S (Soacha) y M no lo son |
+| `variante` | `true` si hay otro registro del mismo código y sentido con más viajes (recorridos cortos como el B12 desde General Santander) |
+| `paradas` | Ids de estación en orden: el recorrido principal (S16) |
+| `metros_tramos` | Distancia por la vía de cada tramo (una menos que paradas) |
+| `color`, `color_texto` | El de su letra de destino en la paleta del equipo (R12); rutas fáciles en negro y Soacha (S) con el azul de la G. El GTFS trae `#FF0000` en todos, así que no se usa |
+
+### `escenarios.manana` y `escenarios.tarde`
+
+| Campo | Qué es |
+|---|---|
+| `hora_inicio`, `ventana_datos` | Las franjas reales de la red (R2): mañana 05:30–08:30 y tarde 15:45–18:45. La tarde es distinta de la de la Fase 2 (17:00–20:00) |
+| `servicios` | Uno por servicio, en el mismo orden: `activo`, `salidas` en la franja, `intervalo_s` (S17), `segundos_tramos` (solo si está activo) y `pareja` (el servicio de vuelta, S18; todo servicio activo la tiene, y es `null` solo si no corre en esa franja) |
+| `ciclos` | Cada pareja que comparte buses, con su `flota_base` y su reparto: máximo de viajes en curso minuto a minuto, el mismo método de la Fase 2 |
+| `flota_base` | Suma de las flotas de los ciclos (la programada en el GTFS, sin escalar: R11) |
+| `demanda` | Una por estación: `entradas_h` (validaciones del 24 al 31 de agosto de 2026; Patio Bonito, de octubre), `pasajeros_h` (× 1,2191 por evasión, S15) y `peso_destino` (S19, aprobado: las entradas del escenario opuesto) |
+
+### `global`
+
+Los mismos valores de la Fase 2 (capacidad 250, prioritarios 0,08, evasión, retorno de 60 s en el
+portal) más `escala_demanda` = 1,0 (decisión D3: el sistema real).
+
+### Licencia
+
+`red_troncal.json`, `investigacion/red/estaciones_red.csv` y `investigacion/red/diagnostico_red.md`
+derivan de F10 (CC BY-SA 4.0) y de F17 (CC BY 4.0), y se distribuyen bajo CC BY-SA 4.0, como
+`ruta_fb28.json`.

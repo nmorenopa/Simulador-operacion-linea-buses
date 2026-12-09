@@ -19,3 +19,6 @@ Thumbs.db
 # oficial dice "No License Provided". Se descarga de la URL de F7 (datos/investigacion/fuentes.md);
 # en el repositorio queda solo el extracto del FB28 (fuentes_crudas/gtfs_fb28_extracto/).
 datos/investigacion/fuentes_crudas/GTFS_*.zip
+
+# Documentos internos del equipo (no se suben)
+docs/interno_*.md

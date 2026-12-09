@@ -21,6 +21,9 @@ de los CSV. Con estos datos se arma después la cita en formato IEEE.
 | F15 | Alcaldía Mayor de Bogotá (Secretaría Distrital de Movilidad) | Encuesta de Movilidad Bogotá-Región: transporte público y viajes a pie lideran | https://bogota.gov.co/mi-ciudad/movilidad/encuesta-de-movilidad-bogota-region-transporte-publico-y-viajes-pie | 2024-06-06 (Encuesta de Movilidad 2023) | 2026-11-28 | No indicada | oficial |
 | F16 | Portafolio y El Tiempo, sobre la Encuesta de Movilidad 2023 | "En transporte público y a pie: así se transportaron los bogotanos en 2023" y "Cómo se mueven los bogotanos: reveladores detalles de la última encuesta" | https://www.portafolio.co/economia/regiones/en-transporte-publico-y-a-pie-asi-se-transportaron-los-bogotanos-en-2023-606118 ; https://www.eltiempo.com/bogota/como-se-mueven-los-nos-reveladores-detalles-de-la-ultima-encuesta-en-la-capital-842220 | 2023-12 / 2024 | 2026-11-28 | No indicada | secundaria (prensa que reporta la encuesta oficial; usada para los viajes de mayores de 65 años y el total de viajes en transporte público) |
 | F6 | Infobae | Conozca las rutas más rápidas de TransMilenio para moverse de extremo a extremo y sin trasbordo | https://www.infobae.com/colombia/2024/02/29/conozca-las-rutas-mas-rapidas-de-transmilenio-para-moverse-de-extremo-a-extremo-y-sin-trasbordo/ | 2024-02-29 | 2026-11-28 | No indicada | secundaria |
+| F17 | TRANSMILENIO S.A. (sistema FCS Center) | Reporte Validaciones por Intervalo Estaciones Troncales y Rutas Duales - Tarjeta Tullave, octubre 2026 (archivo `10 TM Resumen de Validaciones Troncales al 31 de Octubre del 2026 Intervalo 15 Mint.xlsx`) | Portal de datos abiertos de validaciones: https://validaciones.datosabiertos.transmilenio.gov.co/ValidacionTroncal/2026.html — Descarga: https://validaciones.datosabiertos.transmilenio.gov.co/ValidacionTroncal/2026/10%20TM%20Resumen%20de%20Validaciones%20Troncales%20al%2031%20de%20Octubre%20del%202026%20Intervalo%2015%20Mint.xlsx | Octubre de 2026 (1 al 31); cargado al portal el 2026-11-06 | 2026-12-08 | CC BY 4.0 ("CC-BY 4.0 Licencia Abierta", según la página del portal) | oficial |
+| F18 | Alcaldía Mayor de Bogotá | TransMillenio estrena estación Patio Bonito en avenida Ciudad de Cali en Bogotá | https://bogota.gov.co/mi-ciudad/movilidad/transmillenio-en-bogota-estrena-estacion-patio-bonito-en-avenida-cali | 2026-09-17 | 2026-12-08 | No indicada | oficial |
+| F19 | Equipo del proyecto | Paleta de colores de TransMilenio (señalética y GTFS), `docs/paleta_de_colores_transmilenio.md`. Según el equipo, los colores vienen del Manual de Imagen y Normas Gráficas de TransMilenio | (documento del repositorio) | 2026-12-08 | 2026-12-08 | — | aportada por el equipo (no contrastada con el manual; ver notas) |
 
 ## Notas sobre las fuentes
 
@@ -48,8 +51,10 @@ de los CSV. Con estos datos se arma después la cita en formato IEEE.
   universitario en GitHub. Huella SHA-256 del archivo:
   `635ec24fc5024c400965eb6086021fd9cf84b0d30aadbc382c47d2583bca3b2e`. La licencia CC BY-SA
   permite redistribuirlo citando a TransMilenio, y obliga a publicar lo que se derive de él
-  (`demanda.csv`, `tasas_escenarios.csv`, `ruta_fb28.json`) bajo la misma licencia; la copia está en `fuentes_crudas/`. Si la página
-  oficial vuelve a funcionar, conviene bajar el mismo mes y comparar la huella.
+  (`demanda.csv`, `tasas_escenarios.csv`, `ruta_fb28.json`) bajo la misma licencia; la copia está en `fuentes_crudas/`.
+  **Verificado el 2026-12-08:** el mismo mes, bajado del portal oficial de validaciones de
+  TransMilenio (https://validaciones.datosabiertos.transmilenio.gov.co/ValidacionTroncal/2026/08%20TM%20Resumen%20de%20Validaciones%20Troncales%20al%2031%20de%20Agosto%20del%202026%20Intervalo%2015%20Mint.xlsx),
+  tiene exactamente la misma huella: la copia es idéntica al archivo oficial.
   - Una fila por estación, acceso y franja de 15 minutos; una columna por día. Cuenta **entradas**
     (validaciones TuLlave) de todas las rutas y no separa sentido. Calle 106, Pepe Sierra y Portal
     Norte aparecen en filas de la fase "Dual"; se incluyeron.
@@ -58,3 +63,41 @@ de los CSV. Con estos datos se arma después la cita en formato IEEE.
 - **Posible fuente para el paso 3 y la web:** "Trazados Troncales de TRANSMILENIO" (líneas de las
   troncales), en el mismo portal. Serviría para medir la distancia por la vía y para dibujar el
   corredor real en el mapa.
+
+## Uso en la Fase 3 (red troncal completa, 2026-12-08)
+
+La red sale de los archivos descargados el 2026-11-28, más tres fuentes nuevas (F17, F18 y F19) que
+se agregaron con las decisiones del equipo del 8-dic-2026 (R1–R12, `docs/plan_fase3.md`).
+
+- **F7 (GTFS):** se usan los registros de ruta de la agencia 1 ("Transmilenio-Troncal") que tienen
+  pareja de vuelta, menos los 110–117 (decisiones del equipo). Las rutas duales (agencia 6), los
+  alimentadores y el cable no entran. Todos los servicios traen `route_color` FF0000, así que el color
+  no sirve para distinguirlos.
+- **F3 (GeoJSON):** da el código oficial, la coordenada y el tipo de estación (`tipo_esta = 1` →
+  portal). En 4 estaciones el GTFS usa otro código (por ejemplo 90007 en vez de 3011 para Suba
+  Calle 100); se cruzaron por nombre y distancia (de 16 a 133 m).
+- **F10 (validaciones de agosto):** además de las entradas, su columna **"Línea"** ("Zona B
+  AutoNorte"…) da la zona de cada estación. Las estaciones temporales de la Caracas, los corrales, la
+  ampliación de San Mateo, el bicicletero de Portal Norte y el acceso de Ricaurte por la Calle 13 tienen
+  códigos propios; se sumaron a su estación. Solo se usan los días hábiles del 24 al 31 de agosto: el
+  22 de agosto cerró Calle 76 (pasó de unas 31.000 entradas diarias a 0) y abrió Calle 72 (de 0 a unas
+  31.500), y desde ese día la red de las validaciones es la del GTFS.
+- **F17 (validaciones de octubre):** el mismo reporte de F10, de octubre, bajado del portal oficial.
+  Solo se usa para **Patio Bonito**, que estaba cerrada en agosto: días hábiles del 19 al 30 de
+  octubre (en la primera quincena todavía estaba volviendo la gente: unas 6.800 entradas diarias,
+  frente a unas 8.300 en la segunda). Huella SHA-256:
+  `12d99f230acf55280d48576353ab2301e96ebb7382ecbab2cc51675f56b1b926`. Está en `fuentes_crudas/`.
+- **F18:** confirma que Patio Bonito volvió a operar en septiembre de 2026, tras estar cerrada desde
+  marzo de 2024 por la ampliación de la avenida Ciudad de Cali.
+- **F19 (paleta de colores):** el equipo dice que los colores vienen del `routes.txt` del GTFS y del
+  Manual de Imagen de TransMilenio. Se revisó el 2026-12-08 y **en el GTFS no están**:
+  - el de octubre de 2026 (F7) trae `#FF0000` en todos los servicios troncales;
+  - el del catálogo del Banco Mundial (https://datacatalog.worldbank.org/search/dataset/0043634, archivo
+    `GTFS-2025-07-09.zip`, CC BY 4.0) no trae servicios troncales, y sus rutas zonales usan `#00618E`.
+
+  El manual no se consultó. Lo que sí se pudo contrastar: el verde de la B (`#80BA27`) coincide con
+  el buscador oficial (F1); para la F, el buscador usa `#DC0814` (F2) y la paleta `#DD0615`, y el
+  equipo eligió el de la paleta. El color del texto (blanco o negro) no está en la paleta, salvo en las
+  rutas fáciles: se eligió el de mayor contraste. Soacha (S) no está en la paleta y usa el de la G
+  (decisión del equipo).
+- El detalle de cada cruce está en `red/equivalencias_estaciones.csv` y `red/diagnostico_red.md`.
