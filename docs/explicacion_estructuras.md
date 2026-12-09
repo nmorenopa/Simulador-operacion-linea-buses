@@ -1,13 +1,17 @@
 # Explicación de las estructuras de datos
 
-Simulador de la ruta **FB28 de TransMilenio** (Portal Américas ↔ Portal Norte). Todas las
-estructuras están implementadas a mano por el equipo en `estructuras/`, sin librerías que las
-sustituyan (`heapq`, `bisect`, etc.). `estructuras/` no sabe nada de buses ni de pasajeros: el
+Simulador de la ruta **FB28 de TransMilenio** (Portal Américas ↔ Portal Norte) en la Fase 2, que
+en la Fase 3 crece a la **red troncal completa** (140 estaciones, 90 servicios). Todas las
+estructuras están implementadas a mano en `estructuras/`, sin librerías que las sustituyan
+(`heapq`, `bisect`, `networkx`, etc.). `estructuras/` no sabe nada de buses ni de pasajeros: el
 dominio vive en `simulador/`, que las usa.
 
 - **Sección 1:** las estructuras lineales de la Fase 1 y cómo siguen trabajando en la Fase 2.
 - **Sección 2:** las premisas con las que el equipo decidió dónde usar cada estructura nueva.
-- **Sección 3:** las tres estructuras nuevas (AVL, montículo y árbol de segmentos).
+- **Sección 3:** las tres estructuras nuevas de la Fase 2 (AVL, montículo y árbol de segmentos).
+- **Sección 4:** resumen de complejidades.
+- **Sección 5:** el grafo de la Fase 3 y sus algoritmos (BFS, DFS, Dijkstra).
+- **Sección 6:** para qué se usa cada uno en la red troncal (decisiones firmadas el 9-dic-2026).
 
 ---
 
@@ -256,3 +260,186 @@ contador; agregar andenes exige reconstruirlo (no tiene "agregar posición").
 | AVL | insertar / rango / máximo | O(log n) / O(log n + k) / O(log n) |
 | Montículo | ver raíz / insertar / extraer | O(1) / O(log n) / O(log n) |
 | Árbol de segmentos | consultar rango / actualizar / total | O(log n) / O(log n) / O(1) |
+| Grafo (lista de adyacencia) | agregar vértice o arista / vecinos / ¿existe u → v? | O(1) amortizado / O(1) / O(grado(u)) |
+| BFS, DFS | recorrer desde un origen | O(V + E) |
+| Fuertemente conexo | dos DFS y el grafo invertido | O(V + E) |
+| Dijkstra (montículo de mínimos) | menor peso desde una o varias fuentes | O((V + E) log V) |
+| Reconstruir camino | seguir `pred` con una pila | O(largo del camino) |
+
+---
+
+## 5. Grafos (Fase 3): el TDA y sus algoritmos
+
+> Une los documentos de cada integrante, que tienen el detalle, las trazas a mano y las preguntas de
+> sustentación: `grafos_pablo.md` (TDA `Grafo`, DFS y conectividad), `grafos_santiago.md` (BFS y
+> reconstrucción del camino) y `grafos_nicolas.md` (Dijkstra). El contrato común está en
+> `guias_TDA_Fase final/`.
+
+### 5.1 Qué es un grafo y por qué hace falta
+
+Un **grafo** es un conjunto de **vértices** (puntos) unidos por **aristas** (flechas). Si las flechas
+tienen sentido es **dirigido**; si llevan un número (segundos, metros) es **ponderado**.
+
+Con una sola ruta bastaba una `ColaCircular`: cada andén tiene **un** siguiente. En la red troncal una
+estación tiene **varios** siguientes (más de 100 servicios que se cruzan, comparten estaciones y se
+saltan paradas), y la pregunta "¿cómo llega este pasajero de A a B?" ya no tiene una sola respuesta.
+Eso es un grafo: **la premisa propia del grafo es que la pregunta es por caminos**.
+
+| Archivo | Qué tiene | Estructura propia que usa |
+|---|---|---|
+| `grafo.py` | TDA `Grafo` (lista de adyacencia) | `ArregloDinamico` de `ArregloDinamico` |
+| `recorridos.py` | `bfs` y `reconstruir_camino` | `Cola` y `Pila` |
+| `conectividad.py` | `dfs` y `es_fuertemente_conexo` | `Pila` |
+| `caminos_minimos.py` | `dijkstra` (una o varias fuentes) | `Monticulo("minimos")`: **por fin en uso** |
+
+Los tres archivos de algoritmos **no importan** la clase `Grafo`: solo le piden `cantidad_vertices()` y
+`vecinos(u)` (y `invertido()` la conectividad). Por eso cada uno se probó primero con un grafo falso y
+después, juntos, con el real (`tests/test_integracion_grafos.py`).
+
+### 5.2 TDA `Grafo`: lista de adyacencia
+
+**Idea.** Un `ArregloDinamico` con una posición por vértice; en la posición u, otro `ArregloDinamico`
+con las aristas que **salen** de u, como tuplas `(destino, peso)` en orden de inserción. Los vértices
+son enteros `0 … V-1` (el 0 es válido: nunca `if u:`). El grafo es genérico: los datos de cada
+vértice los guarda el Simulador en un arreglo aparte con posición = id.
+
+```
+   0 (A) → [(1, 4), (2, 2)]
+   1 (B) → [(3, 5)]
+   2 (C) → [(1, 1), (3, 8), (4, 10)]
+```
+
+**Por qué lista y no matriz.** BFS, DFS y Dijkstra preguntan una y otra vez por los vecinos de u: con
+lista cuesta O(grado(u)) y en total O(V + E); con matriz cada pregunta recorre una fila, O(V), y el
+total sube a O(V²). La red es **dispersa**: el grafo de servicios de la mañana tiene 1.448 vértices y
+3.660 aristas, y una matriz tendría 1.448² ≈ 2,1 millones de celdas, el 0,17 % llenas.
+
+**Errores, en un solo lugar.** `IndexError` si un vértice no existe; `ValueError` si el peso es
+negativo (Dijkstra no los admite). Una arista no dirigida guarda dos entradas pero cuenta una vez.
+`vecinos(u)` devuelve el arreglo interno (O(1), sin copiar): los algoritmos solo lo leen.
+
+### 5.3 BFS: el camino con menos aristas (Cola)
+
+**Idea.** Explora por **ondas**: primero lo que está a 1 arista, luego a 2… La `Cola` (FIFO) garantiza
+que se termine un nivel antes del siguiente. Devuelve `(distancia, predecesor)`: `distancia[v]` cuenta
+**aristas** (ignora el peso) y vale `INFINITO` si no se llega; `predecesor` del origen es `-1`.
+
+- Se marca un vértice **al encolarlo**, no al sacarlo: así entra a la cola una sola vez.
+- Con `limite=k` no expande los vértices que ya están a k aristas: da "las estaciones a k paradas o
+  menos" (sus vecinos quedan en `INFINITO`).
+- **Complejidad:** O(V + E).
+
+**BFS no da el menor tiempo.** En el ejemplo de las guías, de A a F: BFS da A → B → D → F (**3 aristas,
+15 minutos**) y Dijkstra A → C → B → D → E → F (**5 aristas, 12 minutos**). Menos paradas no es lo mismo
+que menos tiempo; por eso hay dos algoritmos y cada uno responde su pregunta.
+
+### 5.4 DFS y conectividad fuerte (Pila)
+
+**Idea.** Explora **hasta el fondo** antes de retroceder (el laberinto con un hilo). La `Pila` (LIFO)
+saca lo último que se descubrió. Devuelve los vértices alcanzables en el orden en que se visitaron
+(en el ejemplo, desde A: A, C, E, F, D, B). Un vértice puede apilarse dos veces: si ya fue visitado,
+se ignora.
+
+- **Sin recursión:** Python corta cerca de 1.000 niveles y el grafo de servicios tiene 1.448 vértices.
+- **¿La red está conectada?** `es_fuertemente_conexo` corre un DFS desde 0 en el grafo (0 llega a todos)
+  y otro en el **grafo invertido** (todos llegan a 0). Si los dos visitan los V vértices, cualquier u
+  llega a cualquier v pasando por 0. En la red real los dos grafos que se validan lo son (9-dic).
+- **Complejidad:** O(V + E) cada uno.
+
+Si se cambia la pila por una cola, el recorrido se vuelve BFS: el **conjunto** alcanzable es el mismo,
+pero cambia el **orden**.
+
+### 5.5 Dijkstra: el camino de menor tiempo (Montículo de mínimos)
+
+**Idea** (el agua por los tubos): de todos los vértices alcanzados y no cerrados, se toma el de
+**menor tiempo**, se da por definitivo y se **relajan** sus vecinos (si por u se llega antes a v, se
+actualizan `dist[v]` y `pred[v]`). "Tomar el menor una y otra vez" es justo `extraer_raiz()` del
+`Monticulo("minimos")`, en O(log n). Sin montículo, buscar el mínimo cuesta O(V) cada vez: en el grafo
+de servicios serían unos 2,1 millones de pasos frente a unos 54 mil.
+
+- **Borrado perezoso:** el montículo no puede "bajar la clave" de un elemento. Cuando `dist[v]` mejora
+  se inserta una tupla nueva `(dist, v)` y la vieja se queda; al salir, si `d > dist[u]`, está
+  obsoleta y se descarta **antes** de relajar. Es la misma idea de la invalidación de las alertas.
+- **Varias fuentes:** con todos los portales como fuentes, `dist[v]` es el tiempo desde el portal más
+  cercano; siguiendo `pred` hasta un `-1` se sabe cuál.
+- **Sin pesos negativos:** un vértice se da por definitivo al sacarlo; una arista negativa podría
+  mejorarlo después. Los rechaza `Grafo.agregar_arista`.
+- **Complejidad:** O((V + E) log V): O(V) para crear `dist` y `pred` y O(E log V) por las tuplas del
+  montículo (como máximo una por arista relajada).
+
+### 5.6 Reconstruir el camino (Pila)
+
+BFS y Dijkstra no devuelven el camino, sino el árbol de predecesores. `reconstruir_camino(pred, dist,
+destino)` sigue `pred` desde el destino hasta el `-1` (5 → 3 → 1 → 0), apilando cada vértice, y al
+desapilar lo entrega en orden: `[0, 1, 3, 5]`. Si `dist[destino]` es `INFINITO` devuelve un arreglo
+vacío. **Complejidad:** O(largo del camino).
+
+### 5.7 Pruebas
+
+Grafo de ejemplo de las guías, con resultados calculados a mano (A.5): 16 pruebas del `Grafo`, 15 de
+DFS y conectividad, 6 de BFS, 13 de Dijkstra y la de integración, que arma el `Grafo` real y comprueba
+que las cuatro piezas encajan (BFS 15 minutos frente a Dijkstra 12). Casos: grafo vacío, vértices
+inalcanzables, ciclos, aristas repetidas, peso 0, peso negativo, origen inexistente, varias fuentes y
+un camino de 3.000 vértices para DFS.
+
+**Frase para la defensa:** *"Usamos un solo TDA, el grafo con lista de adyacencia, y cada algoritmo
+reutiliza una estructura de la Fase 1 o 2: BFS la cola, DFS la pila y Dijkstra el montículo de mínimos,
+que por fin tiene un uso. Cada uno responde una pregunta distinta: DFS si la red está conectada, BFS
+con cuántos buses o paradas llego y Dijkstra en cuánto tiempo."*
+
+---
+
+## 6. Uso de los grafos en la red troncal (Fase 3, firmado el 9-dic-2026)
+
+> Resumen de las decisiones E2.1–E2.5 de `plan_fase3.md` (etapa 2). Las cifras salen de
+> `datos/red_troncal.json`; el tamaño de los grafos y su conectividad se comprobaron con el `Grafo` real.
+
+### 6.1 Tres grafos con el mismo TDA
+
+Se arman en `cargar_red` (etapa 3, bloque A), una vez por escenario y solo con los servicios activos de
+esa franja (88 en la mañana y 84 en la tarde).
+
+| Grafo | Vértice | Arista u → v (peso) | V / E (mañana) | Lo usan |
+|---|---|---|---|---|
+| **Físico** `G_F` | Estación | Algún servicio va de u a v sin parar (segundos del tramo; el menor si hay varios) | 140 / 687 | DFS (validar), BFS con límite (alcance), Dijkstra con varias fuentes (despacho), dibujo del mapa |
+| **De servicios** `G_S` | Las 140 estaciones y un vértice por (estación, servicio) | **Viaje** (s, k) → (s, k+1): segundos del tramo. **Abordar** estación → (estación, s): medio intervalo del servicio. **Bajar** (estación, s) → estación: 0 | 1.448 / 3.660 | DFS (validar) y Dijkstra (itinerario de menor tiempo) |
+| **De transbordos** `G_T` | Estación | Algún servicio pasa por u y **después** por v (peso 1) | 140 / 6.449 | BFS (itinerario con menos buses) |
+
+En `G_S` un **transbordo** es bajar + abordar otro servicio, y queda castigado por su espera. Los datos de
+cada vértice viven en el Simulador (`info_vertice`: posición = id → `(estación, servicio)`, con servicio
+`-1` en los de estación), no en el TDA.
+
+### 6.2 Un trabajo por algoritmo
+
+| Algoritmo | Pregunta | Dónde y cuándo |
+|---|---|---|
+| **DFS** + `es_fuertemente_conexo` | ¿Se puede ir de cualquier estación a cualquier otra? Si no, un pasajero podría nacer con un destino sin camino | `validar_red`, al reiniciar, sobre `G_F` y `G_S`. Si falla: `ValueError` con las estaciones que faltan |
+| **BFS** en `G_T` | ¿Con cuántos buses llego? (transbordos = buses − 1; en la red actual el máximo es 3 buses) | Bajo pedido: planificador y `GET /api/camino?criterio=transbordos`. Sin desempate por tiempo: el tiempo de esa opción se muestra aparte |
+| **BFS** con `limite=k` en `G_F` | ¿Qué estaciones quedan a k paradas o menos? | `GET /api/alcance` |
+| **Dijkstra** en `G_S` (una fuente) | Itinerario de menor tiempo de cada pasajero | Un árbol por estación de origen (D4), calculado **perezosamente** con su primer pasajero y guardado hasta reiniciar: como máximo 140 cálculos de ≈ 11–19 ms (según la máquina). Sin guardarlo serían unos 604 Dijkstra por tick en la mañana |
+| **Dijkstra** en `G_F` (9 portales como fuentes) | ¿Desde qué portal despacho el expreso y por dónde va? | Una vez al cargar (la red no cambia, R6). Reemplaza a `_portal_mas_cercano` |
+| `reconstruir_camino` | El camino concreto | Después de cada BFS o Dijkstra: itinerario, planificador y recorrido del expreso |
+
+**Las premisas de la sección 2, con honestidad:** la red **no cambia** durante la simulación; lo que
+cambia son las preguntas (cientos de pasajeros por tick piden itinerario y el operador elige origen y
+destino en el momento). Por eso se guarda lo que no cambia (árboles por origen y despacho) y se calcula
+lo que sí. Supuesto nuevo que se declara: la espera al abordar es **medio intervalo** del servicio.
+
+### 6.3 Cómo cambian las estructuras de la Fase 2
+
+| Estructura | Uso en la red |
+|---|---|
+| `ColaCircular` | Un anillo por pareja de servicios (44 en la mañana, 42 en la tarde), como el FB28 |
+| `ColaPrioridad` | Una fila por (estación, servicio): son los vértices de `G_S` donde se aborda. Solo en el nivel detalle |
+| `Cola` | Tramos del itinerario del pasajero `(servicio, estación donde bajar)` y BFS |
+| `Pila` | Deshacer, DFS y reconstruir camino |
+| `Monticulo("minimos")` | Dijkstra |
+| `Monticulo("maximos")` | Alertas de toda la red; la tupla identifica la fila `(estación, servicio)` |
+| `ArbolAVL` (esperas) | Clave `(espera, id)` global; el pasajero guarda su servicio |
+| `ArbolAVL` (nombres, D6) | Búsqueda por nombre y por prefijo con `rango`. **Declarado:** son 140 nombres que no cambian (choca con la premisa 1); un arreglo ordenado con búsqueda binaria rendiría igual. Se reutiliza el AVL por el prefijo |
+| `ArbolSegmentos` | Uno por servicio activo en el nivel detalle |
+
+**Dos niveles de detalle (§2.1 del plan):** el nivel **red** (todas las estaciones, flujos agregados)
+siempre está activo; el nivel **detalle** (buses y pasajeros individuales, lo de la Fase 2) solo para
+los servicios seleccionados. Un pasajero que hace transbordo a un servicio no activo pasa al nivel red,
+y al activar una troncal sus filas arrancan con la espera que ya traía el nivel red.

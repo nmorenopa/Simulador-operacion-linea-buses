@@ -107,6 +107,26 @@ Con la orden de Nicolás, la IA aplicó esas decisiones:
 
 La red quedó con 140 estaciones y 90 servicios, todos con pareja de vuelta.
 
+### Etapa 2 — Uso de cada estructura nueva
+A pedido de Nicolás, la IA redactó las decisiones E2.1–E2.5 de `docs/plan_fase3.md` (los tres grafos,
+qué hace cada algoritmo y cómo cambian las estructuras de la Fase 2), con cifras medidas en
+`datos/red_troncal.json` y un prototipo fuera del repositorio. Nicolás las firmó el 9-dic. Al cerrar la
+etapa 1, la IA las pasó a `contexto.md` §5.1 y a `explicacion_estructuras.md` §6.
+
+### Etapa 1 — Grafo como TDA
+- **Equipo:** Santiago escribió `recorridos.py` (BFS y reconstruir camino) con sus pruebas, la prueba de
+  integración y `grafos_santiago.md`; Nicolás, `caminos_minimos.py` (Dijkstra) con sus pruebas y
+  `grafos_nicolas.md`.
+- **IA (revisión del acople, 9-dic):** revisó todo contra el contrato de las guías y corrigió la prueba de
+  integración (creaba el grafo con `Grafo(6, ...)` en vez de `Grafo()` + `agregar_vertice()`). Comprobó
+  con los datos reales que el grafo reproduce las cifras de la etapa 2. Por pedido de Nicolás, unió los
+  `grafos_*.md` en `explicacion_estructuras.md` §5 (tarea que las guías le daban a Santiago).
+- **Excepción:** los archivos de Pablo llegaron vacíos a `main`. Por decisión de Nicolás, la IA escribió
+  `estructuras/grafo.py`, `estructuras/conectividad.py`, `tests/test_grafo.py`,
+  `tests/test_conectividad.py` y `docs/grafos_pablo.md`, siguiendo su guía. Pablo los estudia para la
+  sustentación.
+- Resultado: 51 pruebas de grafos y 831 en total, todas en verde.
+
 ---
 
 ## Resumen
@@ -114,6 +134,7 @@ La red quedó con 140 estaciones y 90 servicios, todos con pareja de vuelta.
 | Parte | Hecho por |
 |---|---|
 | Estructuras de datos (Fase 1 y 2) | Equipo (la IA revisó y agregó 3 métodos al AVL) |
+| Grafos (Fase 3) | Santiago (BFS) y Nicolás (Dijkstra); la IA escribió el `Grafo` y DFS (la parte de Pablo llegó vacía) y revisó el acople |
 | Uso y justificación de las estructuras | Equipo (la IA redactó) |
 | Simulador (`simulador/`) | Equipo con guía de la IA; la IA escribió la carga de la ruta y el motor por ticks |
 | API | Nicolás empezó; la IA la completó |

@@ -156,9 +156,28 @@ créditos citan la paleta del equipo y el manual de TransMilenio (ver `datos/inv
 
 **Entregable:** grafo + 3 algoritmos con pruebas en verde. **Parada.**
 
-**Estado (9-dic): en implementación.** Pablo, Santiago y Nicolás escriben sus archivos según
-`docs/guias_TDA_Fase final/`. Falta el acople: revisión contra el contrato de las guías, correcciones
-y `tests/test_integracion_grafos.py` en verde. Después se pasa a la etapa 3 (la etapa 2 ya está firmada).
+**Estado (9-dic): cerrada.** Archivos según `docs/guias_TDA_Fase final/`: `grafo.py` y
+`conectividad.py` (parte de Pablo), `recorridos.py` (Santiago) y `caminos_minimos.py` (Nicolás), cada uno
+con sus pruebas, más `tests/test_integracion_grafos.py` con el `Grafo` real. En la revisión del acople:
+
+- La parte de Pablo (`grafo.py`, `conectividad.py`, `test_grafo.py`, `test_conectividad.py`) había
+  llegado **vacía** a `main`. Por decisión de Nicolás la escribió la IA, siguiendo su guía, junto con
+  `docs/grafos_pablo.md` (anotado en `registro_uso_ia.md`).
+- `test_integracion_grafos.py` creaba el grafo con `Grafo(6, dirigido=True)`; el contrato es
+  `Grafo(dirigido=True)` + `agregar_vertice()`. Se corrigió y se agregó la revisión de `pred` con varias
+  fuentes (tabla A.5).
+- `recorridos.py` y `caminos_minimos.py` cumplen el contrato A.4/A.5 sin cambios.
+- `componentes_conexas()` del punto 2 quedó reemplazado por `es_fuertemente_conexo` (guías A.4): en un
+  grafo dirigido es la pregunta que necesita `validar_red`.
+- Pruebas: 51 de grafos (16 del `Grafo`, 15 de DFS y conectividad, 6 de BFS, 13 de Dijkstra y 1 de
+  integración); **831 en total, todas en verde**.
+- Con los datos reales, el `Grafo` reproduce las cifras de E2.1 (`G_F` 140 / 687 y `G_S` 1.448 / 3.660
+  en la mañana; 140 / 686 y 1.400 / 3.528 en la tarde) y los dos son fuertemente conexos en los dos
+  escenarios. Dijkstra en `G_S` desde una estación: ≈ 12 ms.
+- Punto 4 hecho: los tres `docs/grafos_*.md` quedaron unidos en `explicacion_estructuras.md` §5 (por
+  pedido de Nicolás, en lugar de Santiago).
+
+**Siguiente:** etapa 3, bloque A (`simulador/red.py`), cuando Nicolás dé la orden.
 
 ### Etapa 2 — Uso y aplicación (diseño, equipo + IA redacta)
 
@@ -174,8 +193,7 @@ Se hace en **una sola sesión corta** con base en este plan.
 #### Etapa 2: uso de cada estructura nueva (**firmada el 9-dic**)
 
 > Lo redactó la IA a pedido de Nicolás, antes de cerrar la etapa 1. No cambia código ni las guías de
-> `docs/guias_TDA_Fase final/`. Pendiente: pasarla a `contexto.md` §5 y a `explicacion_estructuras.md` §6;
-> este último, **después** de que Santiago una los `docs/grafos_*.md` (regla A.7 de las guías).
+> `docs/guias_TDA_Fase final/`. **Pasada el 9-dic** a `contexto.md` §5.1 y a `explicacion_estructuras.md` §6.
 > Cifras medidas el 9-dic con `datos/red_troncal.json` y un prototipo de verificación con los TDA reales
 > (fuera del repositorio). Los tiempos son orientativos: dependen de la máquina y del código final del equipo.
 

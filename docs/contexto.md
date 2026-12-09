@@ -5,7 +5,7 @@
 > `contexto_video_fase_2.md`, `descripcion.md`, `plan_preparacion.md`, `preparar_maquina.md` e
 > `instalacion.md` (siguen en el historial de Git, commit `70711f1`).
 > Equipo: Pablo José Cárdenas, Nicolás Moreno Parra y Santiago Rodríguez Ortega.
-> Última actualización: 29-nov-2026, al cerrar la Fase 2.
+> Última actualización: 9-dic-2026, al cerrar la etapa 1 de la Fase 3 (§2.1 y §5.1).
 
 ## 1. Objetivo del curso
 
@@ -27,6 +27,21 @@ propia por una librería (`heapq`, `bisect`, `sortedcontainers`, `networkx`…).
   segmentos (panorama por sector). Justificación en `explicacion_estructuras.md`.
 - 13 endpoints en la API, interfaz web completa y **749 pruebas** (pytest + 5 de humo con Playwright).
 
+### 2.1 Dónde va la Fase 3 (red troncal completa con grafos)
+
+Plan, decisiones y estado detallado en `plan_fase3.md`.
+
+- **Etapa 0 (datos), hecha:** `datos/red_troncal.json` con 140 estaciones y 90 servicios, reproducible
+  (decisiones R1–R12).
+- **Etapa 1 (grafo como TDA), cerrada el 9-dic:** `estructuras/grafo.py` (lista de adyacencia),
+  `recorridos.py` (BFS y reconstruir camino), `conectividad.py` (DFS y fuertemente conexo) y
+  `caminos_minimos.py` (Dijkstra con el montículo de mínimos), con sus pruebas y la de integración.
+  Explicación en `explicacion_estructuras.md` §5.
+- **Etapa 2 (uso de cada estructura), firmada el 9-dic:** resumen en §5.1 de este documento y en
+  `explicacion_estructuras.md` §6.
+- **Siguiente: etapa 3**, implementar el uso en `simulador/` por bloques (A: `simulador/red.py` con
+  `cargar_red` y `validar_red`). Arranca solo con la orden de Nicolás.
+
 ## 3. Arquitectura (3 capas; cada capa solo conoce la de abajo)
 
 ```
@@ -34,7 +49,7 @@ CAPA 1  estructuras/  genéricas, no saben de buses ni pasajeros
         simulador/    Pasajero, Parada, Bus, ruta.py y Simulador (archivo clave: simulador.py)
 CAPA 2  api/          FastAPI: solo GET y POST que llaman a un método del Simulador (sin lógica de negocio)
 CAPA 3  web/          HTML + CSS + JS plano (módulos ES), Leaflet por CDN, sin React ni compilación
-datos/  ruta_fb28.json y la investigación reproducible (datos/investigacion/)
+datos/  ruta_fb28.json, red_troncal.json (Fase 3) y la investigación reproducible (datos/investigacion/)
 tests/  pytest (capas 1 y 2) y Playwright (capa 3)
 legacy/ app.py de Tkinter (Fase 1): se conserva y no se edita
 ```
@@ -73,6 +88,37 @@ Se arranca con `fastapi dev`.
    flota = base + 6 de reserva. Deshacer solo si el expreso va vacío.
 6. **Destino del pasajero:** aguas abajo en su mismo sentido; nadie da la vuelta en el bus.
 
+### 5.1 Decisiones de la Fase 3 (D1–D8 y etapa 2, firmadas el 8 y 9-dic)
+
+Valen para la red; el FB28 de la Fase 2 sigue funcionando como una red de un solo servicio (D7) y sus
+pruebas deben seguir en verde. Detalle en `plan_fase3.md` §2 y E2.1–E2.5, y en
+`explicacion_estructuras.md` §6.
+
+1. **Todos los servicios existen siempre (D1), en dos niveles:** el nivel **red** (todas las estaciones,
+   flujos agregados, siempre activo) y el nivel **detalle** (buses y `Pasajero` individuales, lo de la
+   Fase 2) solo para los servicios seleccionados. Un transbordo a un servicio no activo pasa al nivel
+   red; al activar una troncal, sus filas arrancan con la espera del nivel red.
+2. **Destino del pasajero en la red (D2):** se sortea proporcional a la demanda de cada estación, solo
+   entre las alcanzables (reemplaza al punto 6 en la red). `escala_demanda` = 1,0 por defecto (D3).
+3. **Tres grafos con el mismo TDA `Grafo`** (lista de adyacencia, D5), armados en `cargar_red` por
+   escenario y solo con los servicios activos: físico `G_F`, de servicios `G_S` (viajar, abordar =
+   **medio intervalo**, bajar = 0) y de transbordos `G_T`. Los datos de cada vértice viven en el
+   Simulador (`info_vertice`), no en el TDA.
+4. **Un trabajo por algoritmo:** DFS valida `G_F` y `G_S` al cargar (`ValueError` con las estaciones que
+   faltan); BFS en `G_T` cuenta buses (sin desempate por tiempo) y con `limite` en `G_F` da el alcance;
+   Dijkstra en `G_S` da el itinerario de menor tiempo, y con los 9 portales como fuentes en `G_F`, el
+   despacho (reemplaza a `_portal_mas_cercano`).
+5. **D4 perezoso:** el árbol de Dijkstra de un origen se calcula con su primer pasajero y se guarda en un
+   `ArregloDinamico` (posición = estación, `None` hasta calcularlo) que se vacía al reiniciar.
+6. **Nombres de estación sin `dict` (D6):** AVL con clave = nombre, búsqueda exacta y por prefijo con
+   `rango`. Declarado en la sustentación: son 140 nombres fijos y un arreglo ordenado rendiría igual.
+7. **Estructuras de la Fase 2 en la red (D8):** una `ColaPrioridad` por (estación, servicio); AVL de
+   esperas con clave `(espera, id)` global y el servicio guardado en el pasajero; un montículo de
+   alertas para toda la red; un árbol de segmentos por servicio activo; una `ColaCircular` por pareja de
+   servicios.
+8. **`INFINITO` → `None` antes de la API:** el Simulador lo cambia, porque la `JSONResponse` de Starlette
+   no acepta `inf` (daría error 500).
+
 ## 6. Datos reales y supuestos
 
 Fuentes F1…F16 en `datos/investigacion/fuentes.md` (con formato para IEEE). Toda cifra se
@@ -100,6 +146,7 @@ sube al repositorio.
 
 1. **Más portales, rutas y troncales**, y transbordos (ahí entrarían los **grafos** y el camino
    mínimo). El despacho ya elige el portal con menor tiempo comparando todos.
+   **→ En curso como Fase 3** (§2.1 y §5.1).
    - AVL: ampliar la clave a `(id_ruta, espera, id)` o guardar `id_ruta` en el `Pasajero`.
    - Árbol de segmentos: uno por ruta (no tiene "agregar posición").
 2. **Incidentes o bloqueos con duración aleatoria:** agenda de eventos con el **montículo de

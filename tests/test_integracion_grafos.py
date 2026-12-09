@@ -21,12 +21,14 @@ ARISTAS_EJEMPLO = [
 def crear_grafo_ejemplo():
     """Construye el grafo dirigido real usado en la guía.
 
-    NOTA: se asume que Grafo recibe (cantidad_vertices, dirigido=True)
-    y que agregar_arista(origen, destino, peso) agrega una arista.
-    Cuando Pablo entregue estructuras/grafo.py, verifica estos nombres
-    contra su implementación y ajusta únicamente esta función si hace falta.
+    Contrato de la guía (§4.1): Grafo(dirigido=True) crea un grafo VACÍO y
+    cada agregar_vertice() devuelve el id siguiente (0, 1, 2, ...).
+    Después, agregar_arista(origen, destino, peso) agrega cada flecha.
     """
-    grafo = Grafo(6, dirigido=True)
+    grafo = Grafo(dirigido=True)
+
+    for _ in range(6):          # vértices A=0 ... F=5
+        grafo.agregar_vertice()
 
     for origen, destino, peso in ARISTAS_EJEMPLO:
         grafo.agregar_arista(origen, destino, peso)
@@ -77,3 +79,4 @@ def test_integracion_grafos():
     fuentes = arreglo_desde([0, 3])
     dist_multi, pred_multi = dijkstra(grafo, fuentes)
     assert dist_multi.mostrar() == [0, 3, 2, 0, 2, 4]
+    assert pred_multi.mostrar() == [-1, 2, 0, -1, 3, 4]   # tabla A.5 de las guías
