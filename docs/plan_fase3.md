@@ -51,7 +51,7 @@ defender):
 | **Dijkstra** | Camino de **menor tiempo** (itinerario del pasajero) y portal más cercano para el despacho (Dijkstra con varias fuentes) | `Monticulo("minimos")` — **por fin en uso** |
 | (opcional) **Kruskal** + conjuntos disjuntos | Red mínima que conecta todas las estaciones (solo si sobra tiempo; tiene menos relación con la operación) | nueva `ConjuntosDisjuntos` |
 
-## 2. Decisiones (D1–D4 aprobadas el 8-dic; D5–D8 se confirman en la etapa 2)
+## 2. Decisiones (D1–D4 aprobadas el 8-dic; D5, D6 y D8 firmadas el 9-dic en la etapa 2; D7 sigue como está)
 
 | # | Decisión | Resultado |
 |---|---|---|
@@ -156,6 +156,10 @@ créditos citan la paleta del equipo y el manual de TransMilenio (ver `datos/inv
 
 **Entregable:** grafo + 3 algoritmos con pruebas en verde. **Parada.**
 
+**Estado (9-dic): en implementación.** Pablo, Santiago y Nicolás escriben sus archivos según
+`docs/guias_TDA_Fase final/`. Falta el acople: revisión contra el contrato de las guías, correcciones
+y `tests/test_integracion_grafos.py` en verde. Después se pasa a la etapa 3 (la etapa 2 ya está firmada).
+
 ### Etapa 2 — Uso y aplicación (diseño, equipo + IA redacta)
 
 Cerrar por escrito, en `explicacion_estructuras.md` §6 y `contexto.md` §5, las decisiones D1–D8:
@@ -164,6 +168,124 @@ AVL, el montículo y el árbol de segmentos, y los supuestos nuevos (D2, D3, pes
 Se hace en **una sola sesión corta** con base en este plan.
 
 **Entregable:** decisiones firmadas. **Parada.**
+
+**Estado (9-dic): firmada por Nicolás**, antes de cerrar la etapa 1 (las decisiones están abajo, E2.1–E2.5).
+
+#### Etapa 2: uso de cada estructura nueva (**firmada el 9-dic**)
+
+> Lo redactó la IA a pedido de Nicolás, antes de cerrar la etapa 1. No cambia código ni las guías de
+> `docs/guias_TDA_Fase final/`. Pendiente: pasarla a `contexto.md` §5 y a `explicacion_estructuras.md` §6;
+> este último, **después** de que Santiago una los `docs/grafos_*.md` (regla A.7 de las guías).
+> Cifras medidas el 9-dic con `datos/red_troncal.json` y un prototipo de verificación con los TDA reales
+> (fuera del repositorio). Los tiempos son orientativos: dependen de la máquina y del código final del equipo.
+
+**E2.1 Tres grafos con el mismo TDA.** Se arman en `cargar_red` (bloque A de la etapa 3), una vez por
+escenario y solo con los servicios activos de esa franja (88 en la mañana y 84 en la tarde).
+
+| Grafo | Vértice | Arista u → v (peso) | Tamaño mañana / tarde | Lo usan |
+|---|---|---|---|---|
+| **Físico** `G_F` | Estación; su id es el `id` del JSON | Algún servicio va de u a v sin parar (segundos del tramo; el menor si hay varios) | V = 140; E = 687 / 686 | DFS (validar), BFS con límite (alcance), Dijkstra con varias fuentes (despacho), dibujo del mapa |
+| **De servicios** `G_S` | Primero las 140 estaciones (mismo id) y luego un vértice por (estación, servicio) | **Viaje** (s, k) → (s, k+1): segundos del tramo en la franja. **Abordar** estación → (estación, s): medio intervalo del servicio (`intervalo_s / 2`), en todas las paradas menos la última. **Bajar** (estación, s) → estación: 0, en todas menos la primera | V = 1.448 / 1.400; E = 3.660 / 3.528 (un tercio de cada tipo) | DFS (validar) y Dijkstra (itinerario de menor tiempo) |
+| **De transbordos** `G_T` | Estación | Algún servicio pasa por u y **después** por v, aunque pare en medio (una arista por pareja; peso 1, BFS no lo mira) | V = 140; E = 6.449 / 6.442 (eran 9.824 / 9.552 parejas con repetidas) | BFS (itinerario con menos buses) |
+
+Los datos de cada vértice viven en el Simulador, no en el TDA (`guia_grafos.md` §4.1): `info_vertice`
+(un `ArregloDinamico`: posición = id del vértice → `(estación, servicio)`, con servicio `-1` en los de
+estación) y, por servicio, un `ArregloDinamico` con el vértice de cada una de sus paradas.
+
+**D5 confirmada con las cifras nuevas:** con matriz, `G_S` tendría 1.448² ≈ 2,1 millones de celdas para
+3.660 aristas (0,17 % llenas). `G_T` es el más denso (6.449 de 19.600 celdas, 33 %): con 140 vértices una
+matriz no sería un desastre, pero se usa la misma lista de adyacencia para tener un solo TDA, y BFS sigue
+en O(V + E). Conviene decirlo así en la sustentación.
+
+**E2.2 Qué hace cada algoritmo en el simulador.**
+
+1. **DFS y `es_fuertemente_conexo` (Pila): validar la red al cargar.**
+   - *Pregunta:* ¿con estos datos se puede ir de cualquier estación a cualquier otra? Si no, un pasajero
+     podría nacer con un destino sin camino y esperar para siempre.
+   - *Dónde:* `validar_red`, una vez por reinicio, sobre `G_F` **y** `G_S`. Hoy los dos dan `True` en los
+     dos escenarios (comprobado).
+   - *Con el resultado:* si da `False`, `ValueError` con las estaciones que faltan: las que no aparecen en
+     el `orden` de `dfs` del grafo o del invertido (O(V)). Es la misma prueba de datos de la etapa 0, ahora
+     hecha por el Simulador con su propio TDA.
+   - *Por qué DFS con Pila:* O(V + E) y sin recursión (`G_S` tiene 1.448 vértices y Python corta cerca de
+     1.000 niveles). BFS también diría quién es alcanzable; se usa DFS para que cada algoritmo tenga su
+     trabajo (premisa 4).
+   - *Opcional:* "cerrar estación" reconstruye `G_F` sin ella y DFS dice quién queda aislado.
+2. **BFS (Cola): contar buses y paradas.**
+   - *a) Menos buses:* BFS en `G_T` desde la estación de origen. `distancia[destino]` = buses que hay que
+     tomar; transbordos = buses − 1. En la red actual **el máximo es 3 buses (2 transbordos)** entre
+     cualquier par de estaciones, en los dos escenarios. `reconstruir_camino` da las estaciones donde se
+     cambia de bus, y el Simulador busca después el servicio de cada tramo (uno que pase por u antes que
+     por v), como máximo en 3 tramos. Solo bajo pedido: `GET /api/camino?criterio=transbordos` y el
+     planificador web (≈ 2–4 ms; no se guarda).
+   - *b) Alcance:* BFS en `G_F` con `limite = k`: estaciones a k tramos o menos
+     (`GET /api/alcance?origen&paradas=k`, para pintar en el mapa "hasta dónde llego con k paradas").
+     Cuenta tramos, no minutos.
+   - *Por qué BFS con Cola:* la Cola explora por ondas y da el mínimo de aristas en O(V + E). Dijkstra con
+     todos los pesos en 1 daría lo mismo, pero en O(E log V).
+   - *Limitación:* entre varias opciones con los mismos buses, BFS se queda con la primera que encuentra,
+     no con la más rápida.
+3. **Dijkstra (Montículo de mínimos): menor tiempo.**
+   - *a) Itinerario de cada pasajero (una fuente):* Dijkstra en `G_S` desde la estación de origen. Su árbol
+     (`pred`) se guarda por origen (D4) en un `ArregloDinamico` con posición = estación, `None` hasta
+     calcularlo, que se vacía al reiniciar (cada franja tiene sus pesos). Con el árbol, `reconstruir_camino`
+     hasta la estación destino; los vértices seguidos del mismo servicio se agrupan en una `Cola` de tramos
+     `(servicio, estación donde bajar)`. En el nivel detalle va dentro del `Pasajero`; en el nivel red sirve
+     para sumar el flujo de cada tramo. `GET /api/camino?criterio=tiempo` usa el mismo árbol.
+   - *Costo medido:* ≈ 17–19 ms por origen; los 140 orígenes, ≈ 2,4–2,7 s **en toda la simulación**. Sin D4,
+     en la mañana nacen unos **604 pasajeros por tick** (217.318 por hora / 360 ticks): 604 × 19 ms ≈ 11 s
+     por tick. Es el argumento de D4 con cifras.
+   - *b) Despacho (varias fuentes):* Dijkstra en `G_F` con los **9 portales** como fuentes: `dist[v]` =
+     tiempo del expreso desde el portal más cercano; seguir `pred` hasta `-1` dice desde qué portal sale y
+     por dónde va. Como la red no cambia (R6), se calcula una sola vez al cargar (≈ 1,5 ms). Reemplaza a
+     `_portal_mas_cercano`, que recorría el anillo. El sentido es el correcto: portal → estación.
+   - *Por qué el montículo:* Dijkstra saca una y otra vez el vértice de menor tiempo provisional. Con un
+     arreglo sin orden cada búsqueda es O(V): en `G_S` serían unos 2,1 millones de pasos (1.448²), frente a
+     unos 54 mil con el montículo ((V + E) log V). El borrado perezoso es la misma idea que las alertas.
+   - *Limitación:* la espera al abordar es un promedio (medio intervalo, supuesto nuevo que se declara).
+4. **`reconstruir_camino` (Pila):** después de cada BFS o Dijkstra: itinerario del pasajero, planificador
+   (los dos criterios) y recorrido del expreso (para animarlo en el mapa). O(largo del camino).
+5. **El TDA `Grafo`:** además de lo anterior, `GET /api/red` dibuja los tramos de `G_F` con `vecinos`, y
+   `existe_arista` evita parejas repetidas al armar `G_T`.
+
+**E2.3 Las premisas de `explicacion_estructuras.md` §2, aplicadas al grafo.**
+
+- **Dinamismo, con honestidad:** la red **no cambia** durante la simulación (R6). Lo que cambia son las
+  preguntas: cientos de pasajeros por tick piden itinerario y el operador elige origen y destino en el
+  momento. Por eso se guarda lo que no cambia (árboles por origen y despacho) y se calcula lo que sí.
+- **Relevancia:** los itinerarios deciden cuánta gente sube a cada servicio, y de ahí sale la congestión
+  que ve el operador; el despacho con varias fuentes responde "¿de dónde mando el bus?".
+- **Premisa propia del grafo:** una estación tiene **varios** siguientes y la pregunta es por caminos; una
+  cola circular solo tiene uno.
+- **Un trabajo por algoritmo:** DFS valida, BFS cuenta buses y paradas, Dijkstra minimiza tiempo.
+
+**E2.4 Cómo cambian las estructuras de la Fase 2 (D6–D8, propuesta).**
+
+| Estructura | Uso en la red |
+|---|---|
+| `ColaCircular` | Un anillo por pareja de servicios (44 en la mañana, 42 en la tarde): el bus alterna servicio y pareja (S18), como el FB28 |
+| `ColaPrioridad` | Una fila por (estación, servicio): son justo los vértices de servicio de `G_S` donde se aborda (1.220 en la mañana). Solo en el nivel detalle. Se descarta una fila por andén que deje pasar a quien no va en ese bus: rompería el orden FIFO |
+| `Cola` | Tramos del itinerario del pasajero y BFS |
+| `Pila` | Deshacer (como antes), DFS y reconstruir camino |
+| `Monticulo("minimos")` | Dijkstra |
+| `Monticulo("maximos")` | Alertas de toda la red; la tupla identifica la fila `(estación, servicio)` |
+| `ArbolAVL` (esperas) | Clave `(espera, id)` global; el pasajero guarda su servicio (D8) |
+| `ArbolAVL` (nombres, D6) | ⚠ Choca con la premisa 1: son 140 nombres que no cambian. Propuesta: se mantiene, pero **declarado**: se reutiliza el AVL por la búsqueda por prefijo con `rango`, y un arreglo ordenado con búsqueda binaria rendiría igual |
+| `ArbolSegmentos` | Uno por servicio activo en el nivel detalle (D8) |
+
+**E2.5 Decisiones firmadas (9-dic).**
+
+1. Los tres grafos y sus pesos, con "abordar = medio intervalo" como supuesto nuevo.
+2. Validar `G_F` y `G_S` (no solo el físico).
+3. D4 perezoso (el árbol de un origen se calcula con su primer pasajero) en vez de precalcular los 140 al
+   reiniciar (unos 2,7 s de espera en `POST /api/reiniciar`). **Firmado: perezoso.**
+4. BFS sin desempate por tiempo; el tiempo de esa opción se muestra aparte. **Firmado.**
+5. D6 con la nota de honestidad de E2.4.
+6. Una fila por (estación, servicio).
+7. §2.1: el transbordo a un servicio no activo pasa al nivel red, y al activar una troncal sus filas se
+   precalientan con la espera del nivel red.
+8. El Simulador cambia `INFINITO` por `None` antes de entregarle algo a la API (la `JSONResponse` de
+   Starlette no acepta `inf`: daría error 500).
 
 ### Etapa 3 — Capa 1: implementar el uso en `simulador/` (equipo con Nicolás)
 
