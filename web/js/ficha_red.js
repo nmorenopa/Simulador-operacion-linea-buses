@@ -5,16 +5,23 @@
 // Todo sale de GET /api/red: cada servicio trae la lista de sus paradas. Para la
 // ficha basta "darle la vuelta" a esas listas una vez (por estación: qué
 // servicios paran) y ordenarlas para mostrarlas. Al tocar un servicio, red.js
-// dibuja su recorrido en el mapa.
+// dibuja su recorrido en el mapa y, si su ruta se puede simular (rutas.js),
+// aparece el botón "Simular la C17/H17".
+
 // =============================================================================
 
 const ANCHO_FICHA = 400;   // el mismo de .ficha--red en el CSS (para dejarle espacio al volar)
 const comparar = new Intl.Collator("es", { numeric: true }).compare;   // "B2" antes que "B10"
 
-export function crearFichaRed({ alElegirServicio, alVerAlcance, alPlanearViaje, alCerrar }) {
+export function crearFichaRed({
+    alElegirServicio, alVerAlcance, alPlanearViaje, alCerrar,
+    rutaDelServicio = () => null, rutaActual = () => null, alSimular = () => {},
+}) {
     const tarjeta = document.getElementById("ficha-red");
     const caja = document.getElementById("ficha-red-servicios");
     const detalle = document.getElementById("ficha-red-servicio");
+    const botonSimular = document.getElementById("ficha-red-simular");
+    let rutaParaSimular = null;   // la ruta del servicio tocado, si se puede simular
     let red = null;
     let porEstacion = [];   // porEstacion[id] = servicios que paran en esa estación
     let estacion = null;    // la que está abierta (o null)
@@ -62,6 +69,7 @@ export function crearFichaRed({ alElegirServicio, alVerAlcance, alPlanearViaje, 
         detalle.textContent = servicios.length > 0
             ? "Toca un servicio para ver su recorrido en el mapa."
             : "Ningún servicio para aquí en este escenario.";
+        mostrarSimular(null);
 
         tarjeta.hidden = false;
         tarjeta.classList.remove("ficha--entra");
@@ -81,7 +89,20 @@ export function crearFichaRed({ alElegirServicio, alVerAlcance, alPlanearViaje, 
         } else {
             detalle.textContent = "Toca un servicio para ver su recorrido en el mapa.";
         }
+        mostrarSimular(elegido);
         alElegirServicio(elegido, ANCHO_FICHA);
+    }
+
+    // El botón solo aparece si el servicio tiene una ruta simulable y no es la que ya corre
+    function mostrarSimular(servicio) {
+        const ruta = servicio ? rutaDelServicio(servicio.codigo) : null;
+        rutaParaSimular = ruta && ruta.id !== rutaActual() ? ruta : null;
+        botonSimular.hidden = rutaParaSimular === null;
+        if (rutaParaSimular) {
+            const [ida, regreso] = rutaParaSimular.servicios;
+            const nombre = ida.codigo === regreso.codigo ? `fácil ${ida.codigo}` : `${ida.codigo}/${regreso.codigo}`;
+            botonSimular.textContent = `Simular la ruta ${nombre}`;
+        }
     }
 
     function cerrar() {
@@ -95,6 +116,9 @@ export function crearFichaRed({ alElegirServicio, alVerAlcance, alPlanearViaje, 
     document.getElementById("ficha-red-cerrar").addEventListener("click", cerrar);
     document.getElementById("ficha-red-alcance").addEventListener("click", () => {
         if (estacion !== null) alVerAlcance(estacion);
+    });
+    botonSimular.addEventListener("click", () => {
+        if (rutaParaSimular) alSimular(rutaParaSimular.id);
     });
     document.getElementById("ficha-red-viaje").addEventListener("click", () => {
         if (estacion !== null) alPlanearViaje(estacion);

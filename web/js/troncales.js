@@ -25,7 +25,7 @@ const ZONAS = {
     L: { nombre: "Carrera 10", texto: "#000000" },
 };
 
-const nombreDe = (zona) => (ZONAS[zona] ? ZONAS[zona].nombre : `Zona ${zona}`);
+export const nombreDe = (zona) => (ZONAS[zona] ? ZONAS[zona].nombre : `Zona ${zona}`);
 
 // Une una lista como en español: "A, B y C" (Intl.ListFormat lo trae el navegador)
 const enLista = new Intl.ListFormat("es", { type: "conjunction" });

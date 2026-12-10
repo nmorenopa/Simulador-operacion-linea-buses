@@ -2,9 +2,9 @@
 // red.js — la red troncal completa en el mapa (Fase 3): 140 estaciones y sus
 // tramos, debajo del FB28. Solo DIBUJA lo que manda GET /api/red.
 //
-// Los dos niveles del mapa (plan_fase3.md §2.1):
+// Los dos niveles del mapa (docs/contexto.md §5):
 //   - la RED, siempre visible: cada troncal en el color de su zona, como en el
-//     plano de TransMilenio (docs/Mapa_TM_Fase_3.png), y cada estación como un
+//     plano público de TransMilenio, y cada estación como un
 //     circulito;
 //   - encima, el DETALLE del FB28 (mapa.js) y lo que se esté consultando:
 //     el recorrido de un servicio o el alcance desde una estación.

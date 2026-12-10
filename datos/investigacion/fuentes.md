@@ -23,7 +23,7 @@ de los CSV. Con estos datos se arma después la cita en formato IEEE.
 | F6 | Infobae | Conozca las rutas más rápidas de TransMilenio para moverse de extremo a extremo y sin trasbordo | https://www.infobae.com/colombia/2024/02/29/conozca-las-rutas-mas-rapidas-de-transmilenio-para-moverse-de-extremo-a-extremo-y-sin-trasbordo/ | 2024-02-29 | 2026-11-28 | No indicada | secundaria |
 | F17 | TRANSMILENIO S.A. (sistema FCS Center) | Reporte Validaciones por Intervalo Estaciones Troncales y Rutas Duales - Tarjeta Tullave, octubre 2026 (archivo `10 TM Resumen de Validaciones Troncales al 31 de Octubre del 2026 Intervalo 15 Mint.xlsx`) | Portal de datos abiertos de validaciones: https://validaciones.datosabiertos.transmilenio.gov.co/ValidacionTroncal/2026.html — Descarga: https://validaciones.datosabiertos.transmilenio.gov.co/ValidacionTroncal/2026/10%20TM%20Resumen%20de%20Validaciones%20Troncales%20al%2031%20de%20Octubre%20del%202026%20Intervalo%2015%20Mint.xlsx | Octubre de 2026 (1 al 31); cargado al portal el 2026-11-06 | 2026-12-08 | CC BY 4.0 ("CC-BY 4.0 Licencia Abierta", según la página del portal) | oficial |
 | F18 | Alcaldía Mayor de Bogotá | TransMillenio estrena estación Patio Bonito en avenida Ciudad de Cali en Bogotá | https://bogota.gov.co/mi-ciudad/movilidad/transmillenio-en-bogota-estrena-estacion-patio-bonito-en-avenida-cali | 2026-09-17 | 2026-12-08 | No indicada | oficial |
-| F19 | Equipo del proyecto | Paleta de colores de TransMilenio (señalética y GTFS), `docs/paleta_de_colores_transmilenio.md`. Según el equipo, los colores vienen del Manual de Imagen y Normas Gráficas de TransMilenio | (documento del repositorio) | 2026-12-08 | 2026-12-08 | — | aportada por el equipo (no contrastada con el manual; ver notas) |
+| F19 | Equipo del proyecto | Paleta de colores de TransMilenio (señalética y GTFS), `docs/paleta_de_colores_transmilenio.md` (en el historial de Git: commit 2f3b53a; sus valores están en `red/paleta_colores.csv`). Según el equipo, los colores vienen del Manual de Imagen y Normas Gráficas de TransMilenio | (documento del repositorio, hoy en el historial de Git) | 2026-12-08 | 2026-12-08 | — | aportada por el equipo (no contrastada con el manual; ver notas) |
 
 ## Notas sobre las fuentes
 
@@ -67,7 +67,7 @@ de los CSV. Con estos datos se arma después la cita en formato IEEE.
 ## Uso en la Fase 3 (red troncal completa, 2026-12-08)
 
 La red sale de los archivos descargados el 2026-11-28, más tres fuentes nuevas (F17, F18 y F19) que
-se agregaron con las decisiones del equipo del 8-dic-2026 (R1–R12, `docs/plan_fase3.md`).
+se agregaron con las decisiones del equipo del 8-dic-2026 (R1–R12, `docs/plan_fase3.md`, en el historial de Git: commit 2f3b53a).
 
 - **F7 (GTFS):** se usan los registros de ruta de la agencia 1 ("Transmilenio-Troncal") que tienen
   pareja de vuelta, menos los 110–117 (decisiones del equipo). Las rutas duales (agencia 6), los

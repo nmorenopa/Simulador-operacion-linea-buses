@@ -39,7 +39,7 @@ ESCALA_DEMANDA = 1.0  # D3 (aprobada el 8-dic-2026): por defecto, el sistema rea
 LICENCIA = ("Deriva de F10 y F17 (validaciones de TransMilenio; CC BY-SA 4.0 y CC BY 4.0): este archivo se "
             "distribuye bajo CC BY-SA 4.0, citando a TRANSMILENIO S.A. como fuente. Ver datos/README.md")
 
-# Las "R" son las decisiones del equipo del 8-dic-2026 (docs/plan_fase3.md, etapa 0)
+# Las "R" son las decisiones del equipo del 8-dic-2026 (docs/plan_fase3.md, etapa 0, en el historial de Git: commit 2f3b53a)
 
 SUPUESTOS = {
     "S16": "El recorrido de cada servicio es su patrón de paradas con más viajes en día hábil. Los viajes "

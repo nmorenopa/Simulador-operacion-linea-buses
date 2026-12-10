@@ -334,7 +334,7 @@ estación; escala de demanda 1,0; un Dijkstra por estación de origen (en el sim
 
 ## 2026-12-08/09 — Paso 6: ajustes tras la revisión del equipo (decisiones R1–R12)
 
-**Quién:** el equipo decidió (R1–R12 en `docs/plan_fase3.md`); la IA buscó los datos que faltaban,
+**Quién:** el equipo decidió (R1–R12 en `docs/plan_fase3.md`, hoy en el historial de Git: commit 2f3b53a); la IA buscó los datos que faltaban,
 cambió los scripts y verificó.
 
 ### Qué se hizo

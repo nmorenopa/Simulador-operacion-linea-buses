@@ -59,31 +59,35 @@ export function crearAlcance({ capaRed, alElegirEstacion, alFallar }) {
         nota.textContent = "En el mapa, el número de cada estación dice a cuántas paradas queda.";
         resultado.append(resumen, nota);
 
-        // Un grupo por número de paradas: la API ya las entrega en orden de BFS
-        // (primero las de 1 parada, luego las de 2…), así que basta ir agregando.
-        let grupo = null;
-        let lista = null;
-        otras.forEach(({ id, nombre, tramos }) => {
-            if (!grupo || Number(grupo.dataset.tramos) !== tramos) {
-                grupo = document.createElement("section");
-                grupo.className = "alcance__grupo";
-                grupo.dataset.tramos = String(tramos);
-                const titulo = document.createElement("h3");
-                titulo.className = "alcance__titulo";
-                titulo.textContent = tramos === 1 ? "A 1 parada" : `A ${tramos} paradas`;
-                lista = document.createElement("ul");
-                lista.className = "alcance__estaciones";
-                grupo.append(titulo, lista);
-                resultado.append(grupo);
-            }
-            const item = document.createElement("li");
-            const boton = document.createElement("button");
-            boton.type = "button";
-            boton.className = "alcance__estacion";
-            boton.textContent = nombre;
-            boton.addEventListener("click", () => alElegirEstacion(id));
-            item.append(boton);
-            lista.append(item);
+        // Un grupo por número de paradas (1, 2, 3…). La API entrega las estaciones en
+        // orden de id, no de distancia: primero se reparten en un Map (número de
+        // paradas -> lista de estaciones) y luego se pintan los grupos de menor a mayor.
+        const porTramos = new Map();
+        otras.forEach((estacion) => {
+            if (!porTramos.has(estacion.tramos)) porTramos.set(estacion.tramos, []);
+            porTramos.get(estacion.tramos).push(estacion);
+        });
+        [...porTramos.keys()].sort((a, b) => a - b).forEach((tramos) => {
+            const grupo = document.createElement("section");
+            grupo.className = "alcance__grupo";
+            grupo.dataset.tramos = String(tramos);
+            const titulo = document.createElement("h3");
+            titulo.className = "alcance__titulo";
+            titulo.textContent = tramos === 1 ? "A 1 parada" : `A ${tramos} paradas`;
+            const lista = document.createElement("ul");
+            lista.className = "alcance__estaciones";
+            porTramos.get(tramos).forEach(({ id, nombre }) => {
+                const item = document.createElement("li");
+                const boton = document.createElement("button");
+                boton.type = "button";
+                boton.className = "alcance__estacion";
+                boton.textContent = nombre;
+                boton.addEventListener("click", () => alElegirEstacion(id));
+                item.append(boton);
+                lista.append(item);
+            });
+            grupo.append(titulo, lista);
+            resultado.append(grupo);
         });
     }
 

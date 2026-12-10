@@ -346,19 +346,25 @@ select {
     color: var(--blanco);
 }
 
+/* Sentidos del sector: la ficha del servicio arriba y su destino debajo, en dos
+   líneas, para que "hacia Portal Américas" quepa entero en media columna */
 .segmentado--ancho .segmentado__opcion {
     flex: 1;
     min-width: 0;
-    display: inline-flex;
+    height: auto;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
+    gap: 3px;
 }
 
-/* "hacia Portal Américas": si no cabe, se corta con "…" (el título del botón lo dice entero) */
 .segmentado__texto {
+    max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 13px;
+    line-height: 1.2;
+    text-overflow: ellipsis;   /* si aún no cabe, se corta con "…" (el título lo dice entero) */
 }
 
 .velocidad {
@@ -2203,4 +2209,8 @@ select:disabled {
     /* El selector de troncales, más compacto: sin título, para no tapar el mapa */
     .troncales { top: 64px; padding: 6px 8px; }
     .troncales__titulo { display: none; }
+    /* Selector de rutas: el nombre ocupa todo el ancho y puede partirse en dos líneas */
+    .ruta { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
+    .ruta__nombre { white-space: normal; }
+    .ruta__detalle { grid-column: 2; }
 }

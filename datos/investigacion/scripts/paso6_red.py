@@ -24,7 +24,7 @@ Entradas (en fuentes_crudas/ y en red/):
 Requiere openpyxl (igual que paso4_demanda.py).
 
 Definiciones (para la sustentación; se escriben también en resumen_datos.md). Las "R" son las
-decisiones del equipo del 8-dic-2026 (docs/plan_fase3.md, etapa 0):
+decisiones del equipo del 8-dic-2026 (docs/plan_fase3.md, etapa 0, en el historial de Git: commit 2f3b53a):
   - Servicio = un registro de ruta troncal del GTFS (agency_id 1), sin los 110–117, que tiene pareja
     de vuelta en al menos un escenario (R4). Cada sentido es un registro: el B28 y el F28 son dos
     servicios. Los que no tienen pareja en ningún escenario se quitan: sin vuelta no hay anillo.

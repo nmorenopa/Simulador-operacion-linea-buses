@@ -31,7 +31,7 @@ import { crearFichaRed } from "./ficha_red.js";
 import { crearPestanas } from "./pestanas.js";
 import { crearPlanificador } from "./planificador.js";
 import { crearCapaRed } from "./red.js";
-import { crearTroncales } from "./troncales.js";
+import { crearTroncales, nombreDe } from "./troncales.js";
 import { crearSelectorRutas } from "./rutas.js";
 import { nombreServicios, usarRuta } from "./servicios.js";
 import {
@@ -48,7 +48,7 @@ const capaRed = crearCapaRed(vista, { alElegir: (id) => abrirEstacionRed(id) });
 const capaBuses = crearCapaBuses(vista);
 const selectorRutas = crearSelectorRutas({
     alElegir: (id) => cambiarRuta(id),
-    nombreDeZona: (zona) => `zona ${zona}`,
+    nombreDeZona: nombreDe,
 });
 const troncales = crearTroncales({
     capaRed,
@@ -79,6 +79,9 @@ const fichaRed = crearFichaRed({
         capaRed.resaltarServicio(null);
         quitarMarcaEstacion(vista);
     },
+    rutaDelServicio: (codigo) => selectorRutas.rutaDelServicio(codigo),
+    rutaActual: () => selectorRutas.actual(),
+    alSimular: (id) => cambiarRuta(id),
 });
 const alcance = crearAlcance({
     capaRed,

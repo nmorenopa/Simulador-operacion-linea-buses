@@ -8,7 +8,7 @@
 
 > Para el equipo. Ustedes investigan y llenan los archivos de esta carpeta; el asistente los
 > revisa, los convierte al JSON que lee el simulador (`datos/ruta_fb28.json`) y marca lo que falte.
-> Cada dato corresponde a una fila de `docs/contexto.md` §6 (D1…D8, S1…S10).
+> Cada dato corresponde a una fila (D1…D8, S1…S10) de `resumen_datos.md`.
 
 ## 1. Qué archivos llenar
 
@@ -51,7 +51,7 @@ real más parecido o declararlo supuesto) y cambia el resto.
 
 Una fila por estación **física**, ordenadas de **Portal Américas (orden 1) a Portal Norte**.
 Los dos portales van una sola vez cada uno: el simulador los duplica solo (andén de llegada y de
-salida, `docs/contexto.md` §2).
+salida).
 
 | Columna | Qué poner | Ejemplo de formato (no es dato real) |
 |---|---|---|

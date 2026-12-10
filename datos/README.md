@@ -7,6 +7,7 @@ Fase 2 y la **red troncal completa** de la Fase 3.
 |---|---|
 | `ruta_fb28.json` | Ruta lista para el simulador: andenes, tramos, tasas de llegada y flota de cada escenario. **No se edita a mano**: se genera. |
 | `red_troncal.json` | Red troncal completa (Fase 3): 140 estaciones, 90 servicios (con pareja de vuelta) y los dos escenarios. **No se edita a mano**: se genera. Ver la sección "Red troncal" al final. |
+| `rutas/` | Fase 3: 37 rutas más que el simulador puede correr (una por pareja de servicios, mismo formato de `ruta_fb28.json`) y `indice.json`, la lista de las 38 con el FB28. **No se editan a mano**: ver la sección "Rutas" al final. |
 | `investigacion/` | Datos de origen (CSV), fuentes, supuestos y la bitácora de la investigación. La red está en `investigacion/red/`. |
 
 **Para recalcular todo desde los datos crudos** (GTFS, GeoJSON y Excel de validaciones), desde la
@@ -110,7 +111,7 @@ de la red den **exactamente** lo mismo que `ruta_fb28.json` (recorrido y coorden
 en la mañana, que tiene la misma franja); si algo no cuadra, se detiene. Lo que salió del cruce de
 datos (qué casó, qué se excluyó y por qué) está en `investigacion/red/diagnostico_red.md`.
 
-Las decisiones del equipo del 8-dic-2026 (R1–R12, en `docs/plan_fase3.md`) están en dos archivos que
+Las decisiones del equipo del 8-dic-2026 (R1–R12, en `docs/plan_fase3.md`, que quedó en el historial de Git: commit 2f3b53a) están en dos archivos que
 se editan a mano: `investigacion/red/parametros_red.csv` (franjas, días de la demanda y zonas fuera)
 y `investigacion/red/paleta_colores.csv` (colores). Si se cambian, basta con correr los dos scripts.
 
@@ -177,3 +178,37 @@ portal) más `escala_demanda` = 1,0 (decisión D3: el sistema real).
 `red_troncal.json`, `investigacion/red/estaciones_red.csv` y `investigacion/red/diagnostico_red.md`
 derivan de F10 (CC BY-SA 4.0) y de F17 (CC BY 4.0), y se distribuyen bajo CC BY-SA 4.0, como
 `ruta_fb28.json`.
+
+## Rutas (`rutas/`, Fase 3)
+
+Para poder simular cualquier ruta de la red, no solo el FB28, se genera un archivo por pareja de
+servicios (ida y regreso) con el **mismo formato** de `ruta_fb28.json`. Se arman desde
+`red_troncal.json`, después de generarla:
+
+```
+python datos/investigacion/generar_rutas_json.py
+```
+
+- **Andenes:** las paradas del servicio de ida (sentido `"B"`) y las del regreso (sentido `"F"`).
+  Las dos letras son solo los nombres internos de los sentidos; el código real va en `servicio`
+  (`C17`, `H17`, `2`...).
+- **Tramos y flota:** los de la red en cada franja (segundos de cada tramo; `flota_base` y
+  `flota_por_servicio` del ciclo de los dos servicios). Tope = flota base + reserva.
+- **Demanda:** la fórmula del FB28 (`tasas_escenarios.csv`): pasajeros/h de la estación × salidas del
+  servicio / salidas de todos los servicios activos que paran ahí. La red modela menos servicios que
+  el GTFS completo, así que cada uno se lleva una parte mayor; se corrige con un **factor de
+  calibración** medido en el propio FB28 (0,80 en la mañana y 0,66 en la tarde). Cada tasa guarda
+  también su valor `sin_calibrar`.
+- **Comprobación:** armado así, el FB28 da los mismos tramos y la misma flota que su archivo real
+  (lo prueba `tests/test_rutas_red.py`).
+
+Se incluyen las parejas que paran en las mismas estaciones a la ida y al regreso y operan en las dos
+franjas: **38 rutas** (31 troncales y 7 fáciles). El B28/F28 no se genera: el índice apunta a su
+archivo real, de datos más finos. Quedan fuera 6 parejas (anotadas en `indice.json`, campo
+`descartadas`): el servicio 1 y la B12/G12 larga paran en estaciones distintas en cada sentido, y
+cuatro parejas no operan en los dos sentidos en la tarde.
+
+`indice.json` trae, por ruta: `id` (`"C17-H17"`, `"facil-2"`), `tipo`, `desde`, `hasta`,
+`num_estaciones`, `servicios` (código y colores), `zonas` (troncales donde para) y `archivo`. La API lo
+entrega en `GET /api/rutas` y lo usa para elegir la ruta en `POST /api/reiniciar {"ruta": id}`.
+

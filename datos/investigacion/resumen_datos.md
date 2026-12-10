@@ -46,7 +46,7 @@ están en `fuentes.md`. Todos los cálculos se pueden repetir con `scripts/regen
 Lo genera `scripts/paso6_red.py`; el detalle de cada cruce está en `red/diagnostico_red.md` y los
 casos especiales, justificados uno por uno, en `red/equivalencias_estaciones.csv`. Las franjas, los
 días de la demanda y las zonas que quedan fuera están en `red/parametros_red.csv`; los colores, en
-`red/paleta_colores.csv`. Las "R" son las decisiones del equipo del 8-dic-2026 (`docs/plan_fase3.md`).
+`red/paleta_colores.csv`. Las "R" son las decisiones del equipo del 8-dic-2026 (`docs/plan_fase3.md`, hoy en el historial de Git: commit 2f3b53a).
 
 ## Datos reales
 

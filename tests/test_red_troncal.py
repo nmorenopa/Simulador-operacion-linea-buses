@@ -4,7 +4,7 @@ Pruebas de los datos de la red troncal (datos/red_troncal.json, Fase 3, etapa 0)
 Revisan el archivo que generan datos/investigacion/scripts/paso6_red.py y
 datos/investigacion/generar_red_json.py. No necesitan el GTFS completo: leen el JSON del repositorio.
 Aquí se usan dict/list de Python porque son pruebas de datos, no código del simulador.
-Las "R" son las decisiones del equipo del 8-dic-2026 (docs/plan_fase3.md, etapa 0).
+Las "R" son las decisiones del equipo del 8-dic-2026 (docs/plan_fase3.md, etapa 0, en el historial de Git: commit 2f3b53a).
 """
 import json
 from collections import defaultdict

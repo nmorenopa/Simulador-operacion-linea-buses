@@ -1,93 +1,130 @@
 # Explicación de las estructuras de datos
 
-Simulador de la ruta **FB28 de TransMilenio** (Portal Américas ↔ Portal Norte) en la Fase 2, que
-en la Fase 3 crece a la **red troncal completa** (140 estaciones, 90 servicios). Todas las
-estructuras están implementadas a mano en `estructuras/`, sin librerías que las sustituyan
-(`heapq`, `bisect`, `networkx`, etc.). `estructuras/` no sabe nada de buses ni de pasajeros: el
-dominio vive en `simulador/`, que las usa.
+Este documento explica, con palabras sencillas, **cada estructura de datos del simulador**: qué es,
+cómo funciona por dentro, dónde la usamos y por qué es la adecuada.
 
-- **Sección 1:** las estructuras lineales de la Fase 1 y cómo siguen trabajando en la Fase 2.
-- **Sección 2:** las premisas con las que el equipo decidió dónde usar cada estructura nueva.
-- **Sección 3:** las tres estructuras nuevas de la Fase 2 (AVL, montículo y árbol de segmentos).
-- **Sección 4:** resumen de complejidades.
-- **Sección 5:** el grafo de la Fase 3 y sus algoritmos (BFS, DFS, Dijkstra).
-- **Sección 6:** para qué se usa cada uno en la red troncal (decisiones firmadas el 9-dic-2026).
+Todas están hechas a mano por el equipo en la carpeta `estructuras/`. No se usó ninguna librería que
+las reemplace (ni `heapq`, ni `bisect`, ni `networkx`). Además, `estructuras/` no sabe nada de buses
+ni de pasajeros: son piezas genéricas. El que las usa para TransMilenio es `simulador/`.
 
 ---
 
-## 1. Estructuras de la Fase 1 y su uso en la Fase 2
+## 0. Antes de empezar: dos ideas que se repiten
 
-En la Fase 1 el simulador era una línea circular de 8 paradas en Tkinter. En la Fase 2 la ruta
-es real (13 estaciones, 26 andenes) y **ninguna estructura de la Fase 1 se quitó**: todas
-siguen haciendo su trabajo, ahora a mayor escala.
+**Estructura de datos.** Es una forma de **guardar y organizar** información para que ciertas
+preguntas se respondan rápido. Ninguna es "la mejor" para todo. Cada una sirve para un tipo de
+pregunta, y el trabajo del equipo fue elegir la correcta para cada parte del simulador.
 
-### 1.1 Nodo
+**Costo de una operación (notación O grande).** Dice cómo crece el trabajo cuando crecen los datos
+(n = cantidad de elementos):
 
-- **Idea:** una cajita con un dato y una referencia al siguiente nodo.
-- **Uso:** es la pieza con la que se construyen la `Pila` y la `Cola` (listas enlazadas).
-- **Por qué:** permite crecer sin reservar espacio de antemano: agregar o quitar en un extremo
-  es O(1).
+| Notación | Se lee | Qué significa en la práctica |
+|---|---|---|
+| O(1) | constante | Tarda lo mismo con 10 o con 10 millones de datos |
+| O(log n) | logarítmico | Con el doble de datos, apenas un paso más (1.000 datos ≈ 10 pasos) |
+| O(n) | lineal | Con el doble de datos, el doble de trabajo (recorrer todo) |
+| O(n log n) | casi lineal | Un poco más que recorrer todo |
+| O(n²) | cuadrático | Con el doble de datos, cuatro veces el trabajo |
 
-### 1.2 Arreglo dinámico
+---
 
-- **Idea:** elementos en posiciones consecutivas (0, 1, 2…) con acceso por índice en O(1), que
-  crece solo cuando se llena.
-- **Funcionamiento:** al llenarse crea un arreglo **1,618 veces más grande** (número áureo) y
-  copia todo. Copiar cuesta O(n), pero pasa tan pocas veces que agregar sale **O(1) amortizado**.
-  `bajar_en` recorre el arreglo **al revés** para que, al quitar a alguien, los demás no se
-  corran y nadie quede sin revisar.
-- **Analogía:** los asientos de un bus; en cada parada se levanta *cualquiera*, no solo el
-  primero ni el último.
-- **Uso en la Fase 1:** pasajeros a bordo, la flota, las paradas y las series de estadísticas.
-- **Uso en la Fase 2 (se multiplicó):**
-  - pasajeros a bordo de cada bus (ahora con capacidad real de 250);
-  - la flota (46 buses en la mañana, hasta 52 con la reserva) y los 26 andenes;
-  - la **tabla de tramos**: la posición *i* guarda cuántos ticks dura el tramo que sale del andén *i*;
-  - las fichas de alerta de cada andén (versión, última severidad publicada, tick de detección);
-  - por dentro del **montículo** y del **árbol de segmentos**, que guardan sus datos en un
-    `ArregloDinamico`;
-  - los resultados del AVL (`rango` y `en_orden` devuelven un `ArregloDinamico`).
+## 1. Mapa general: qué estructura hace qué
 
-  Regla del equipo: dentro de la capa 1 solo se usan estructuras propias; las listas de Python
-  solo aparecen para entregar datos a la API.
+| Estructura | En una frase | Dónde se ve en el simulador |
+|---|---|---|
+| **Nodo** | Una cajita con un dato y una flecha al siguiente | Por dentro de la Pila y la Cola |
+| **Arreglo dinámico** | Una fila de casillas numeradas que crece sola | Buses, andenes, pasajeros a bordo y casi todo lo demás |
+| **Pila** | El último que entra es el primero que sale | Botón **Deshacer**, DFS y reconstruir caminos |
+| **Cola** | El primero que llega es el primero que sale | Fila de cada nivel de prioridad, BFS e itinerario del pasajero |
+| **Cola con prioridad** | Fila preferencial: primero los prioritarios | La fila de pasajeros de cada andén |
+| **Cola circular** | Una fila cuyo final se une con el comienzo | El recorrido de cada bus, que va y vuelve sin fin |
+| **Árbol AVL** | Un árbol ordenado que se mantiene equilibrado solo | Panel **Esperas largas** y buscador de estaciones |
+| **Montículo** (de máximos y de mínimos) | Un árbol que siempre tiene el mayor (o el menor) arriba | Panel **Atender ahora** (máximos) y Dijkstra (mínimos) |
+| **Árbol de segmentos** | Un árbol que resume rangos de una lista | Panel **Panorama por sector** |
+| **Grafo** | Puntos unidos por flechas | La red troncal completa: mapa, viajes y alcance |
+| **BFS** (algoritmo) | Explorar por ondas, de lo cercano a lo lejano | Viaje con **menos buses** y pestaña **Alcance** |
+| **DFS** (algoritmo) | Explorar hasta el fondo y devolverse | Comprobar que la red está bien conectada |
+| **Dijkstra** (algoritmo) | Encontrar el camino de menor tiempo | Viaje **más rápido** |
 
-### 1.3 Pila (LIFO)
+---
 
-- **Idea:** *Last In, First Out*: el último en entrar es el primero en salir.
-- **Analogía:** una pila de platos.
-- **Uso en la Fase 1:** historial del operador para **deshacer** (agregar bus, pausar).
-- **Uso en la Fase 2:** el mismo historial, ahora con la acción **despachar un bus expreso**.
-  Deshacer saca la última acción; si el expreso todavía va vacío se retira y el andén vuelve a
-  alertar. Si ya subió gente, se rechaza y la acción se queda en la pila.
+## 2. Estructuras lineales (vienen de la Fase 1 y siguen todas en uso)
 
-### 1.4 Cola (FIFO)
+En la Fase 1 el simulador era una línea circular de 8 paradas. Desde entonces creció a una ruta real
+y luego a la red completa, y **ninguna de estas estructuras se quitó**: todas siguen trabajando.
 
-- **Idea:** *First In, First Out*: se agrega por el final y se saca por el frente.
+### 2.1 Nodo
+
+- **Qué es:** una cajita con dos cosas: un **dato** y una referencia (una "flecha") al **siguiente**
+  nodo.
+- **Analogía:** los vagones de un tren. Cada vagón sabe cuál va detrás de él.
+- **Para qué sirve:** encadenando nodos se arma una **lista enlazada**, que crece de a un elemento
+  sin reservar espacio de antemano.
+- **Dónde lo usamos:** es la pieza con la que están hechas la **Pila** y la **Cola**.
+
+### 2.2 Arreglo dinámico
+
+- **Qué es:** casillas numeradas (0, 1, 2…) una al lado de la otra. Se puede ir directo a cualquier
+  casilla por su número, en O(1).
+- **Cómo crece:** cuando se llena, crea un arreglo **1,618 veces más grande** (el número áureo) y
+  copia todo. Copiar es caro, pero pasa tan pocas veces que, en promedio, agregar al final sigue
+  costando O(1) (se dice "O(1) amortizado").
+- **Analogía:** los asientos numerados de un bus. En cada parada puede bajarse **cualquiera**, no
+  solo el primero o el último.
+- **Dónde lo usamos:** en casi todo.
+  - Los pasajeros a bordo de cada bus (capacidad real: 250).
+  - La flota de buses y los andenes de la ruta.
+  - La tabla de tramos: la casilla *i* dice cuánto dura el viaje que sale del andén *i*.
+  - Por dentro del montículo, del árbol de segmentos y del grafo, que guardan sus datos en arreglos
+    dinámicos.
+- **Por qué:** necesitamos acceso por posición rápido y una colección que crezca durante la
+  simulación.
+
+### 2.3 Pila (LIFO)
+
+- **Qué es:** una colección donde **el último en entrar es el primero en salir** (en inglés, *Last
+  In, First Out*). Solo se trabaja por arriba: `apilar` y `desapilar`, ambos en O(1).
+- **Analogía:** una pila de platos. Se pone y se quita siempre el de encima.
+- **Dónde la usamos:**
+  - **Botón Deshacer.** Cada despacho de un bus expreso se apila. Deshacer saca el último. Si el
+    expreso todavía va vacío, se retira; si ya subió gente, no se puede deshacer.
+  - **DFS** (sección 4.3): guarda los caminos que faltan por explorar.
+  - **Reconstruir un camino** (sección 4.5): da la vuelta a la lista de estaciones para que quede en
+    orden.
+
+### 2.4 Cola (FIFO)
+
+- **Qué es:** una colección donde **el primero en llegar es el primero en salir** (*First In, First
+  Out*). Se agrega por detrás y se saca por delante, ambos en O(1).
 - **Analogía:** la fila de un banco.
-- **Uso (Fase 1 y 2):** cada nivel de la cola con prioridad es una `Cola`, así que dentro de un
-  mismo nivel los pasajeros suben **por orden de llegada**.
+- **Dónde la usamos:**
+  - Dentro de la cola con prioridad: en cada nivel, los pasajeros suben **en orden de llegada**.
+  - **BFS** (sección 4.2): garantiza que se exploren primero las estaciones cercanas.
+  - El **itinerario** de un pasajero en la red: la lista de tramos "toma este bus y bájate aquí", en
+    el orden en que los va a hacer.
 
-### 1.5 Cola con prioridad (arreglo de colas)
+### 2.5 Cola con prioridad (arreglo de colas)
 
-- **Idea:** una `Cola` por nivel de prioridad; sale primero el del nivel más alto y, entre
-  iguales, el que llegó antes.
-- **Analogía:** la fila preferencial.
-- **Uso (Fase 1 y 2):** la fila de cada andén, con **2 niveles fijos**: prioritario y normal. Si
-  no caben todos en el bus, los que sobran se quedan en la fila. En la Fase 2 la probabilidad de
-  pasajero prioritario pasó a 8 %, con fuente.
-- **Por qué no un montículo aquí:** con pocos niveles fijos, un arreglo de colas es más simple y
-  atiende en tiempo constante. El montículo se reservó para las alertas, donde la prioridad es
-  continua (ver 3.2).
+- **Qué es:** una **Cola por cada nivel** de prioridad. Siempre sale primero alguien del nivel más
+  alto y, entre iguales, el que llegó antes.
+- **Analogía:** la fila preferencial de un banco.
+- **Dónde la usamos:** en la **fila de cada andén**, con dos niveles fijos: prioritarios (8 % de los
+  pasajeros) y normales. Cuando llega un bus, suben primero los prioritarios. Si no caben todos, los
+  demás se quedan esperando el siguiente. En la ficha de estación se ve: **los puntos azules suben
+  primero**.
+- **Por qué no un montículo aquí:** con solo dos niveles fijos, un arreglo de colas es más simple y
+  atiende en O(1). El montículo se reservó para las alertas, donde la prioridad es un número que
+  cambia todo el tiempo (sección 3.2).
 
-### 1.6 Cola circular
+### 2.6 Cola circular
 
-- **Idea:** una cola cuyo final se conecta con el inicio: avanzar es **rotar**.
-- **Uso en la Fase 1:** la ruta de cada bus, A → B → C → A…
-- **Uso en la Fase 2:** la ruta del FB28 se sigue modelando como un ciclo de **26 andenes**: los
-  13 de ida (B28, hacia Portal Norte) y los 13 de vuelta (F28, hacia Portal Américas). Cada bus
-  tiene su propia `ColaCircular` y rota cada vez que **llega** a un andén. La letra B o F no se
-  guarda en el bus: se deduce del sentido del andén donde está, así que el bus "cambia de letra"
-  solo al pasar por el portal.
+- **Qué es:** una cola cuyo final está unido con el comienzo. Avanzar es **rotar**: el que sale por
+  delante vuelve a entrar por detrás.
+- **Analogía:** una rueda de la fortuna.
+- **Dónde la usamos:** en el **recorrido de cada bus**. Una ruta de ida y vuelta es un ciclo de
+  andenes: los de ida (por ejemplo, B28 hacia Portal Norte) y los de vuelta (F28 hacia Portal
+  Américas). Cada bus tiene su propia cola circular y rota cada vez que llega a un andén. Al pasar por
+  el portal "cambia de letra" solo, porque la letra se deduce del sentido del andén.
 
 ```
  posición:  0 ............ 12 | 13 ............ 25
@@ -95,362 +132,242 @@ siguen haciendo su trabajo, ahora a mayor escala.
  sentido:  B28 (al norte)       | F28 (al sur)        → y vuelve a empezar
 ```
 
----
-
-## 2. Premisas para elegir cada estructura nueva
-
-El equipo no metió las estructuras nuevas "porque sí". Cada uso tuvo que pasar estas premisas:
-
-1. **Dinamismo.** Una estructura avanzada **no** conviene si la colección es pequeña o
-   estática: ahí un arreglo ordenado, un contador o un hash rinden igual o mejor. Conviene
-   cuando los datos **cambian durante la simulación** y hay que consultarlos muchas veces.
-2. **Relevancia.** De nada sirve acelerar una consulta que no aporta al objetivo del simulador:
-   **apoyar decisiones logísticas del operador ante colapsos en hora pico**.
-3. **Premisa propia de cada estructura:**
-   - **AVL:** el conjunto crece durante la ejecución y hay que mantener el orden para búsquedas
-     o rangos que el operador elige en el momento.
-   - **Montículo:** las prioridades son amplias, continuas o calculadas en ejecución (si fueran
-     pocas y fijas bastaría un arreglo de colas).
-   - **Árbol de segmentos:** hay una secuencia indexada, una operación **asociativa** de resumen
-     y los datos cambian poco por tick, con consultas de rangos arbitrarios.
-4. **No quitar nada de la Fase 1** y que **cada estructura tenga un trabajo propio**.
-
-**Honestidad sobre la escala:** con unas decenas de andenes, recorrer una lista también sería
-rápido. El argumento es de **diseño y escala**: el costo de estas estructuras no crece
-linealmente si la red se amplía (más rutas y troncales en la siguiente fase).
+Con cualquiera de las 38 rutas que se pueden simular pasa lo mismo: la C17/H17, por ejemplo, es un
+ciclo de 44 andenes.
 
 ---
 
-## 3. Estructuras nuevas de la Fase 2
+## 3. Árboles (llegaron en la Fase 2)
 
-Las tres responden a preguntas distintas del operador y se conectan en un solo punto (3.3 e):
+Un **árbol** organiza los datos en niveles: un elemento de arriba (la **raíz**) y, debajo de cada uno,
+sus **hijos**. Si cada elemento tiene como máximo dos hijos, es un **árbol binario**. Los árboles
+sirven para que muchas operaciones cuesten O(log n) en lugar de O(n): en vez de revisar todo, se baja
+por una sola rama.
 
-| Estructura | Pregunta que responde | En la interfaz |
+Las tres estructuras de esta sección responden **tres preguntas distintas del operador**:
+
+| Estructura | Pregunta que responde | Panel |
 |---|---|---|
-| AVL | ¿Quiénes esperaron N minutos o más, y en qué andén? | Panel "Esperas largas" |
-| Montículo de máximos | ¿Qué andén atiendo primero? | Panel "Atender ahora" |
-| Árbol de segmentos | ¿Cómo está este sector: cuántos pendientes y cuál es el peor? | Panel "Panorama por sector" |
+| Montículo de máximos | ¿Qué andén atiendo primero? | Atender ahora |
+| Árbol de segmentos | ¿Cómo está este tramo de la ruta que elegí? | Panorama por sector |
+| Árbol AVL | ¿Quiénes esperaron más de N minutos, y dónde? | Esperas largas |
 
-### 3.1 Árbol AVL: índice de esperas de los pasajeros que ya abordaron
+### 3.1 Árbol AVL (árbol de búsqueda que se equilibra solo)
 
-**Idea.** Un árbol binario de búsqueda (menores a la izquierda, mayores a la derecha) que **se
-reequilibra solo**: en cada nodo, la altura de sus dos lados difiere a lo más en 1, y si una
-inserción lo desbalancea, una **rotación** lo arregla. Su altura es siempre O(log n).
-*Analogía:* un archivador que se reacomoda solo; cada carpeta entra directo en su lugar y siempre
-se puede pedir "desde la etiqueta X hasta la Y".
+- **Qué es:** un árbol binario de búsqueda: los menores van a la izquierda y los mayores a la
+  derecha. Lo especial del AVL es que **se mantiene equilibrado**: si una rama crece demasiado, una
+  **rotación** lo reacomoda. Así su altura siempre es pequeña (O(log n)) y nunca se vuelve una lista
+  larga.
+- **Analogía:** un archivador que se reorganiza solo. Cada carpeta entra directo en su lugar y se
+  puede pedir "todo lo que hay desde la etiqueta X hasta la Y".
+- **Operaciones:** insertar en O(log n); pedir un rango en O(log n + k), con k = cuántos resultados
+  salen; mínimo y máximo en O(log n).
 
-**Qué guarda.** Cada pasajero que **aborda** se inserta con la clave
-`(tiempo_espera, id_pasajero)` y como valor la **referencia** al `Pasajero` (origen, destino,
-prioridad, horas). El `id` hace la clave única: sin él, dos pasajeros con la misma espera
-chocarían y el segundo reemplazaría al primero. Python compara tuplas posición por posición, así
-que `(5, 12) < (5, 40) < (6, 3)`.
+**Uso 1: índice de esperas (panel Esperas largas).**
+- Cada pasajero que **sube a un bus** se guarda con la clave `(minutos que esperó, id del pasajero)`.
+  El id evita que dos pasajeros con la misma espera choquen.
+- El operador mueve un control ("esperaron 15 min o más") y el AVL entrega a todos los que cumplen,
+  agrupados por andén y separando normales y prioritarios.
+- **Por qué AVL:** las esperas llegan desordenadas. Un arreglo ordenado tendría que correr elementos
+  en cada inserción (O(n)). Un diccionario (hash) encuentra un valor exacto, pero no responde "entre
+  15 y 30 minutos". Un contador da un número, pero no dice quiénes ni dónde.
 
-**Por qué un AVL.**
-- Un **arreglo ordenado** obligaría a correr elementos en cada inserción, O(n), porque las
-  esperas llegan desordenadas.
-- Un **hash** encuentra una clave exacta, pero no responde rangos ("entre 15 y 30 minutos").
-- Un **contador** responde preguntas fijas, pero no dice *quiénes* ni *dónde*, ni sirve para un
-  umbral que el operador elige en el momento.
-- El AVL inserta en O(log n) sin reordenar todo y devuelve los registros de cualquier rango.
+**Uso 2: buscador de estaciones (Fase 3).**
+- Las 140 estaciones se guardan con el **nombre** como clave. Al escribir "portal a", el AVL entrega
+  todas las que empiezan así con una consulta de rango.
+- Lo decimos con honestidad: son nombres fijos que no cambian, y un arreglo ordenado con búsqueda
+  binaria rendiría igual. Reutilizamos el AVL porque ya teníamos la búsqueda por rango.
 
-**Operaciones** (n = pasajeros que abordaron, k = registros devueltos):
+**Límites:** solo aparecen los pasajeros que ya abordaron, y nuestro AVL no tiene "eliminar" (no lo
+necesitamos).
 
-- registrar a quien aborda: `insertar`, O(log n);
-- ¿quiénes esperaron N minutos o más?: `rango`, O(log n + k);
-- peor espera: `maximo()`, O(log n).
+### 3.2 Montículo (de máximos y de mínimos)
 
-**En el simulador.** `consultar_esperas(minimo)` recibe minutos, los convierte a ticks
-(1 tick = 10 s) con un techo hecho solo con enteros y devuelve un resumen por andén y prioridad.
-En la web, el control deslizante de "Esperas largas" llama a `GET /api/esperas?minimo=N`.
+- **Qué es:** un árbol binario casi completo guardado dentro de un arreglo: el padre de la posición
+  *i* está en `(i - 1) // 2` y sus hijos en `2i + 1` y `2i + 2`. En un montículo de **máximos**, cada
+  padre es mayor o igual que sus hijos, así que **el mayor siempre está en la raíz**. En uno de
+  **mínimos**, al revés: arriba está el menor.
+- **Lo importante:** no ordena todo. Solo garantiza quién va primero, y eso lo hace barato:
+  - ver el primero, O(1);
+  - insertar o sacar el primero, O(log n).
+- **Analogía:** el *triage* de urgencias. Se atiende primero al más grave, no al que llegó primero.
 
-**Frase para la defensa:** *"Un contador responde preguntas fijas. El AVL mantiene ordenados los
-registros de los pasajeros que ya abordaron y permite responder, con cualquier umbral, quiénes
-esperaron más y dónde, insertando en O(log n)."*
+**Montículo de máximos: la cola de atención del operador (panel Atender ahora).**
+- Cuando un andén se **satura**, se publica una alerta con su **severidad** = personas esperando ÷
+  capacidad del bus. Por ejemplo, ×2,1 significa que hay gente para llenar más de dos buses.
+- La alerta más grave queda arriba. **"Atender la más urgente"** la saca y despacha un **bus expreso
+  vacío** desde el portal más cercano.
+- **Por qué montículo:** la severidad es un número continuo que cambia todo el tiempo, no unos pocos
+  niveles fijos. Un arreglo ordenado costaría O(n) por cada alerta nueva.
+- **Truco de la "invalidación perezosa":** el montículo no puede cambiar un elemento del medio. Si la
+  severidad de un andén cambia un 20 % o más, se publica una alerta nueva y la vieja se descarta
+  cuando llega arriba (si ya no es la vigente, si el andén ya no está saturado o si ya va un bus en
+  camino).
 
-**Limitaciones.** Solo están los que ya abordaron (una fila sin bus no aparece hasta que suben);
-contar un rango cuesta O(log n + k) porque arma la lista; el AVL del equipo no tiene `eliminar`.
+**Montículo de mínimos: el motor de Dijkstra (Fase 3).** Dijkstra necesita sacar una y otra vez "la
+estación más cercana que falta por revisar". Eso es justo sacar la raíz de un montículo de mínimos
+(sección 4.4).
 
-### 3.2 Montículo de máximos: cola de atención del operador
+### 3.3 Árbol de segmentos
 
-**Idea.** Un árbol binario casi completo guardado en un arreglo (padre en `(i-1)//2`, hijos en
-`2i+1` y `2i+2`). En uno de **máximos** cada padre es mayor o igual que sus hijos, así que la
-**raíz es siempre el mayor**. No ordena todo: solo garantiza quién va arriba.
-*Analogía:* el *triage* de urgencias atiende primero al más grave, no al que llegó primero.
+- **Qué es:** un árbol binario donde cada hoja es una posición de una lista y cada nodo de arriba
+  guarda el **resumen** de todas las hojas que tiene debajo. Para preguntar por un rango, se juntan
+  unos pocos nodos que lo cubren exactamente, sin recorrer todas las posiciones.
+- **Analogía:** un torneo por llaves. Para saber quién es el mejor entre los jugadores 5 y 12, basta
+  con mirar las dos o tres llaves que los cubren.
+- **Operaciones:** consultar un rango, O(log n); cambiar una posición, O(log n); resumen total, O(1).
 
-**Qué guarda.** Alertas de **saturación de andén**, con la tupla
-`(severidad, -tick_deteccion, -secuencia, (id_andén, versión))`:
+**Dónde lo usamos (panel Panorama por sector):**
+- Las hojas son los andenes de la ruta simulada (26 en el B28/F28). Cada hoja guarda la severidad de
+  su alerta y si está **pendiente**, es decir, saturada y sin bus en camino.
+- El resumen de un grupo de andenes es: **cuántos pendientes hay** (se suman) y **cuál es el más
+  crítico** (gana la severidad mayor).
+- El operador elige "desde" y "hasta" y el árbol responde al instante.
+- **Por qué árbol de segmentos:** el operador elige el sector en el momento, así que un contador por
+  zonas fijas no sirve. Recorrer el sector costaría O(n). Además se eligió guardar las alertas y no
+  "cuánta gente espera", porque las alertas cambian pocas veces por segundo y la gente cambia en todos
+  los andenes a la vez.
 
-- `severidad = esperando / capacidad_bus` (×1,5 = gente para 1,5 buses llenos); un andén se
-  satura cuando llega a 1,0;
-- entre iguales gana la alerta más antigua (`-tick_deteccion`);
-- `-secuencia` es un desempate único y reproducible con la semilla.
-
-**Por qué un montículo.** La severidad es **continua y se calcula en ejecución**: no hay niveles
-fijos, así que la `ColaPrioridad` de la Fase 1 no sirve aquí (por eso conviven: `ColaPrioridad`
-para pasajeros con 2 niveles, montículo para alertas). Un arreglo ordenado costaría O(n) por
-inserción. El montículo da la más urgente en O(1) e inserta o extrae en O(log n).
-
-**Invalidación perezosa.** El montículo no puede modificar un elemento del medio. Cuando la
-severidad de un andén cambia un 20 % o más, se publica una alerta nueva (versión + 1) y la vieja
-se **descarta cuando llega a la raíz**: si su versión no es la actual, si el andén ya no está
-saturado o si ya tiene un bus en camino.
-
-**Atender.** `POST /api/atender` saca la primera alerta válida y **despacha un bus expreso y
-vacío** desde el portal más cercano en tiempo. `GET /api/alertas?limite=5` muestra las 5 más
-urgentes: las extrae y vuelve a insertar las mismas tuplas.
-
-**Frase para la defensa:** *"La `ColaPrioridad` sirve cuando las prioridades son pocas y fijas.
-La severidad de un andén es un número continuo que cambia en cada tick; el montículo nos da en
-O(1) el andén más crítico y registra cada alerta nueva en O(log n)."*
-
-**Limitaciones.** Las alertas obsoletas ocupan espacio hasta que se extraen; el orden refleja la
-severidad publicada (error acotado al 20 %); el montículo de mínimos está implementado y probado
-pero sin uso en esta fase (se reserva para una agenda de eventos).
-
-### 3.3 Árbol de segmentos: panorama de alertas por sector
-
-> Un **tramo** es el trayecto entre dos andenes consecutivos; un **sector** es un rango de
-> andenes que el operador elige en el momento.
-
-**(a) Idea.** Un árbol binario donde cada hoja es una posición y cada nodo guarda el **resumen**
-de las hojas que tiene debajo. Para consultar un rango se combinan unos pocos nodos que lo cubren
-exactamente. *Analogía:* un torneo por llaves; para saber el mejor entre los jugadores 5 y 12
-basta juntar las dos o tres llaves que los cubren, sin repetir todos los partidos.
-
-**(b) Qué guarda.** Las 26 posiciones de la ruta (B28 en la primera mitad, F28 en la segunda).
-La hoja del andén *i* es `(severidad, i, pendiente)`: la severidad de su alerta vigente y 1 si
-está **pendiente** (saturado y sin bus en camino), o `(0.0, i, 0)` si no.
-`combinar(a, b)`: gana la severidad mayor (en empate, el índice menor) y los pendientes se
-**suman**. Es **asociativa** (elegir el mejor y sumar no dependen de cómo se agrupe), y el neutro
-`(-inf, inf, 0)` no altera nada.
-
-**(c) Por qué un árbol de segmentos.**
-- Recorrer el sector cuesta O(k); el árbol, O(log n).
-- Un contador por zona solo sirve para zonas **fijas**; el operador elige el sector en el momento.
-- Las sumas acumuladas no dan el máximo y cada cambio obliga a recalcular O(n).
-- Se descartó guardar "pasajeros esperando por andén": casi todas las hojas cambiarían en cada
-  tick y el árbol no ahorraría nada. Con las alertas, **solo cambian unas pocas hojas por tick**.
-
-**(d) Operaciones:** panorama de un sector `consultar(desde, hasta)` en O(log n); total de la
-ruta `consultar_todo()` en O(1); cambiar una hoja `actualizar` en O(log n). En la web:
-`GET /api/sector?desde=ID&hasta=ID`.
-
-**(e) Un solo punto de publicación.** El árbol es una copia derivada del montículo. Para que nunca
-se contradigan, un único método del `Simulador` actualiza los dos juntos, y solo en 5 momentos:
-se publica una alerta, el andén sale de saturación, se despacha un bus, se deshace un despacho y
-se reinicia la simulación.
-
-**Frase para la defensa:** *"El montículo dice qué atender primero en toda la ruta; el árbol de
-segmentos da el panorama de cualquier sector que el operador elija, cuántos andenes están
-pendientes y cuál es el peor, en O(log n)."*
-
-**Limitaciones.** Usa la severidad publicada, no el conteo exacto; para sectores fijos bastaría un
-contador; agregar andenes exige reconstruirlo (no tiene "agregar posición").
+**Un solo punto de actualización.** El árbol de segmentos es una copia resumida de lo que dice el
+montículo. Para que nunca se contradigan, un único método del simulador actualiza los dos juntos.
 
 ---
 
-## 4. Resumen de complejidades
+## 4. Grafos y sus algoritmos (llegaron en la Fase 3)
 
-| Estructura | Operación principal | Complejidad |
-|---|---|---|
-| Arreglo dinámico | agregar al final / acceso por índice | O(1) amortizado / O(1) |
-| Pila, Cola | apilar-desapilar / encolar-desencolar | O(1) |
-| Cola con prioridad | encolar / desencolar (2 niveles) | O(1) |
-| Cola circular | rotar al siguiente andén | O(1) |
-| AVL | insertar / rango / máximo | O(log n) / O(log n + k) / O(log n) |
-| Montículo | ver raíz / insertar / extraer | O(1) / O(log n) / O(log n) |
-| Árbol de segmentos | consultar rango / actualizar / total | O(log n) / O(log n) / O(1) |
-| Grafo (lista de adyacencia) | agregar vértice o arista / vecinos / ¿existe u → v? | O(1) amortizado / O(1) / O(grado(u)) |
-| BFS, DFS | recorrer desde un origen | O(V + E) |
-| Fuertemente conexo | dos DFS y el grafo invertido | O(V + E) |
-| Dijkstra (montículo de mínimos) | menor peso desde una o varias fuentes | O((V + E) log V) |
-| Reconstruir camino | seguir `pred` con una pila | O(largo del camino) |
+### 4.1 Grafo (lista de adyacencia)
 
----
-
-## 5. Grafos (Fase 3): el TDA y sus algoritmos
-
-> Une los documentos de cada integrante, que tienen el detalle, las trazas a mano y las preguntas de
-> sustentación: `grafos_pablo.md` (TDA `Grafo`, DFS y conectividad), `grafos_santiago.md` (BFS y
-> reconstrucción del camino) y `grafos_nicolas.md` (Dijkstra). El contrato común está en
-> `guias_TDA_Fase final/`.
-
-### 5.1 Qué es un grafo y por qué hace falta
-
-Un **grafo** es un conjunto de **vértices** (puntos) unidos por **aristas** (flechas). Si las flechas
-tienen sentido es **dirigido**; si llevan un número (segundos, metros) es **ponderado**.
-
-Con una sola ruta bastaba una `ColaCircular`: cada andén tiene **un** siguiente. En la red troncal una
-estación tiene **varios** siguientes (más de 100 servicios que se cruzan, comparten estaciones y se
-saltan paradas), y la pregunta "¿cómo llega este pasajero de A a B?" ya no tiene una sola respuesta.
-Eso es un grafo: **la premisa propia del grafo es que la pregunta es por caminos**.
-
-| Archivo | Qué tiene | Estructura propia que usa |
-|---|---|---|
-| `grafo.py` | TDA `Grafo` (lista de adyacencia) | `ArregloDinamico` de `ArregloDinamico` |
-| `recorridos.py` | `bfs` y `reconstruir_camino` | `Cola` y `Pila` |
-| `conectividad.py` | `dfs` y `es_fuertemente_conexo` | `Pila` |
-| `caminos_minimos.py` | `dijkstra` (una o varias fuentes) | `Monticulo("minimos")`: **por fin en uso** |
-
-Los tres archivos de algoritmos **no importan** la clase `Grafo`: solo le piden `cantidad_vertices()` y
-`vecinos(u)` (y `invertido()` la conectividad). Por eso cada uno se probó primero con un grafo falso y
-después, juntos, con el real (`tests/test_integracion_grafos.py`).
-
-### 5.2 TDA `Grafo`: lista de adyacencia
-
-**Idea.** Un `ArregloDinamico` con una posición por vértice; en la posición u, otro `ArregloDinamico`
-con las aristas que **salen** de u, como tuplas `(destino, peso)` en orden de inserción. Los vértices
-son enteros `0 … V-1` (el 0 es válido: nunca `if u:`). El grafo es genérico: los datos de cada
-vértice los guarda el Simulador en un arreglo aparte con posición = id.
+- **Qué es:** un conjunto de **vértices** (puntos) unidos por **aristas** (flechas). Si las flechas
+  tienen sentido, el grafo es **dirigido**. Si llevan un número (segundos, metros), es
+  **ponderado**.
+- **Por qué hace falta:** con una sola ruta bastaba la cola circular, porque cada andén tiene un solo
+  "siguiente". En la red troncal, una estación tiene **muchos siguientes**: decenas de servicios se
+  cruzan, comparten estaciones y algunos se saltan paradas (los expresos). Preguntar "¿cómo llego de
+  A a B?" ya no tiene una sola respuesta. Eso es un grafo.
+- **Cómo lo guardamos:** un arreglo dinámico con una casilla por vértice. En cada casilla, otro arreglo
+  con las flechas que **salen** de ese vértice, como `(destino, peso)`.
 
 ```
-   0 (A) → [(1, 4), (2, 2)]
+   0 (A) → [(1, 4), (2, 2)]        de A se puede ir a B (4 min) o a C (2 min)
    1 (B) → [(3, 5)]
    2 (C) → [(1, 1), (3, 8), (4, 10)]
 ```
 
-**Por qué lista y no matriz.** BFS, DFS y Dijkstra preguntan una y otra vez por los vecinos de u: con
-lista cuesta O(grado(u)) y en total O(V + E); con matriz cada pregunta recorre una fila, O(V), y el
-total sube a O(V²). La red es **dispersa**: el grafo de servicios de la mañana tiene 1.448 vértices y
-3.660 aristas, y una matriz tendría 1.448² ≈ 2,1 millones de celdas, el 0,17 % llenas.
+- **Por qué lista y no matriz:** una matriz guarda una casilla para cada pareja de vértices, haya
+  flecha o no. Nuestro grafo más grande tiene 1.448 vértices: una matriz tendría unos 2,1 millones de
+  casillas y solo el 0,17 % estarían llenas. Con la lista, preguntar por los vecinos de un vértice
+  cuesta lo que tenga ese vértice, no lo que tenga todo el grafo.
+- **Operaciones:** agregar un vértice o una flecha, O(1) amortizado; pedir los vecinos, O(1).
 
-**Errores, en un solo lugar.** `IndexError` si un vértice no existe; `ValueError` si el peso es
-negativo (Dijkstra no los admite). Una arista no dirigida guarda dos entradas pero cuenta una vez.
-`vecinos(u)` devuelve el arreglo interno (O(1), sin copiar): los algoritmos solo lo leen.
+**Tres grafos con el mismo código.** Con el mismo TDA armamos tres grafos de la red, y cada uno
+responde una pregunta:
 
-### 5.3 BFS: el camino con menos aristas (Cola)
+| Grafo | Vértices | Una flecha significa… | Sirve para |
+|---|---|---|---|
+| **Físico** | Las 140 estaciones | Algún bus va de esta estación a la otra sin parar (peso: segundos) | Comprobar la red y calcular el alcance |
+| **De servicios** | Cada estación y cada pareja (estación, servicio) | Viajar en un servicio, subirse (peso: la espera) o bajarse (peso 0) | El viaje más rápido, con sus transbordos |
+| **De transbordos** | Las 140 estaciones | Algún servicio pasa por esta estación y después por la otra | El viaje con menos buses |
 
-**Idea.** Explora por **ondas**: primero lo que está a 1 arista, luego a 2… La `Cola` (FIFO) garantiza
-que se termine un nivel antes del siguiente. Devuelve `(distancia, predecesor)`: `distancia[v]` cuenta
-**aristas** (ignora el peso) y vale `INFINITO` si no se llega; `predecesor` del origen es `-1`.
+En el grafo de servicios, un **transbordo** es bajarse de un bus y subirse a otro, y cuesta la espera
+del nuevo bus (medio intervalo entre buses). Así Dijkstra "sabe" que cambiar de bus tiene un precio.
 
-- Se marca un vértice **al encolarlo**, no al sacarlo: así entra a la cola una sola vez.
-- Con `limite=k` no expande los vértices que ya están a k aristas: da "las estaciones a k paradas o
-  menos" (sus vecinos quedan en `INFINITO`).
-- **Complejidad:** O(V + E).
+### 4.2 BFS: recorrido por anchura (usa una Cola)
 
-**BFS no da el menor tiempo.** En el ejemplo de las guías, de A a F: BFS da A → B → D → F (**3 aristas,
-15 minutos**) y Dijkstra A → C → B → D → E → F (**5 aristas, 12 minutos**). Menos paradas no es lo mismo
-que menos tiempo; por eso hay dos algoritmos y cada uno responde su pregunta.
+- **Qué hace:** explora **por ondas**. Primero todo lo que está a un paso, luego todo lo que está a
+  dos pasos, y así. La **Cola** garantiza ese orden: se termina una onda antes de empezar la
+  siguiente.
+- **Analogía:** una piedra que cae al agua y forma anillos.
+- **Qué responde:** el camino con **menos flechas**, sin importar cuánto pesen.
+- **Dónde lo usamos:**
+  - **Viaje con menos buses:** en el grafo de transbordos, cada flecha es "un bus". BFS encuentra el
+    viaje con menos buses.
+  - **Pestaña Alcance:** con un límite de k pasos, entrega las estaciones que quedan a k paradas o
+    menos. Por ejemplo, desde Portal Norte hay 18 estaciones a 3 paradas o menos.
+- **Costo:** O(V + E), con V vértices y E flechas: cada uno se mira una vez.
 
-### 5.4 DFS y conectividad fuerte (Pila)
+### 4.3 DFS: recorrido en profundidad (usa una Pila)
 
-**Idea.** Explora **hasta el fondo** antes de retroceder (el laberinto con un hilo). La `Pila` (LIFO)
-saca lo último que se descubrió. Devuelve los vértices alcanzables en el orden en que se visitaron
-(en el ejemplo, desde A: A, C, E, F, D, B). Un vértice puede apilarse dos veces: si ya fue visitado,
-se ignora.
+- **Qué hace:** sigue un camino **hasta el fondo** y solo se devuelve cuando no puede seguir. La
+  **Pila** recuerda por dónde iba.
+- **Analogía:** recorrer un laberinto con un hilo atado a la entrada.
+- **Dónde lo usamos: comprobar que la red está bien conectada.** Al cargar la red se revisa que se
+  pueda ir de **cualquier estación a cualquier otra**, con dos DFS: uno desde la estación 0 en el
+  grafo normal (0 llega a todas) y otro en el grafo con las flechas al revés (todas llegan a 0). Si
+  los dos recorridos visitan todo, la red es **fuertemente conexa**. Si no, el simulador avisa qué
+  estaciones quedaron sueltas, en lugar de crear pasajeros con destinos imposibles.
+- **Sin recursión:** usamos una pila propia en lugar de que la función se llame a sí misma, porque
+  Python se detiene cerca de los 1.000 niveles y el grafo de servicios tiene 1.448 vértices.
+- **Costo:** O(V + E).
 
-- **Sin recursión:** Python corta cerca de 1.000 niveles y el grafo de servicios tiene 1.448 vértices.
-- **¿La red está conectada?** `es_fuertemente_conexo` corre un DFS desde 0 en el grafo (0 llega a todos)
-  y otro en el **grafo invertido** (todos llegan a 0). Si los dos visitan los V vértices, cualquier u
-  llega a cualquier v pasando por 0. En la red real los dos grafos que se validan lo son (9-dic).
-- **Complejidad:** O(V + E) cada uno.
+### 4.4 Dijkstra: el camino de menor tiempo (usa un Montículo de mínimos)
 
-Si se cambia la pila por una cola, el recorrido se vuelve BFS: el **conjunto** alcanzable es el mismo,
-pero cambia el **orden**.
+- **Qué hace:** de todas las estaciones alcanzadas y todavía sin cerrar, toma **la de menor tiempo**,
+  la da por definitiva y revisa sus vecinas: si pasando por ella se llega antes a una vecina, la
+  actualiza. Repite hasta terminar.
+- **Analogía:** agua que se riega por tubos desde el origen. Llega primero a lo que está más cerca
+  en tiempo, no en número de tubos.
+- **Por qué el montículo:** "tomar la de menor tiempo una y otra vez" es sacar la raíz de un
+  **montículo de mínimos**, en O(log n). Sin él, buscar el mínimo cada vez costaría recorrer todo.
+- **Dónde lo usamos:** en el **viaje más rápido** del planificador, sobre el grafo de servicios. El
+  resultado dice qué bus tomar, dónde cambiar y cuántos minutos toma (espera más viaje). El árbol de
+  caminos de cada estación de origen se calcula la primera vez que se pide y **se guarda** hasta
+  reiniciar, para no repetir el cálculo.
+- **Varias fuentes a la vez:** si se ponen todos los portales como punto de partida, Dijkstra dice
+  qué portal está más cerca de cada estación. Esto quedó implementado y probado en la red para el
+  despacho de expresos. En la simulación en vivo, el expreso elige el portal comparando los de su
+  propia ruta.
+- **Condición:** no admite pesos negativos (no existen tiempos negativos). El grafo los rechaza.
+- **Costo:** O((V + E) log V).
 
-### 5.5 Dijkstra: el camino de menor tiempo (Montículo de mínimos)
+**BFS y Dijkstra no se contradicen: responden preguntas distintas.** De Portal Usme a Portal Suba,
+en la mañana:
+- Dijkstra (más rápido): **84 min con 2 buses**.
+- BFS (menos buses): **93 min con 1 bus**.
 
-**Idea** (el agua por los tubos): de todos los vértices alcanzados y no cerrados, se toma el de
-**menor tiempo**, se da por definitivo y se **relajan** sus vecinos (si por u se llega antes a v, se
-actualizan `dist[v]` y `pred[v]`). "Tomar el menor una y otra vez" es justo `extraer_raiz()` del
-`Monticulo("minimos")`, en O(log n). Sin montículo, buscar el mínimo cuesta O(V) cada vez: en el grafo
-de servicios serían unos 2,1 millones de pasos frente a unos 54 mil.
+Menos paradas o menos buses no siempre es menos tiempo. Por eso la interfaz muestra los dos lado a
+lado.
 
-- **Borrado perezoso:** el montículo no puede "bajar la clave" de un elemento. Cuando `dist[v]` mejora
-  se inserta una tupla nueva `(dist, v)` y la vieja se queda; al salir, si `d > dist[u]`, está
-  obsoleta y se descarta **antes** de relajar. Es la misma idea de la invalidación de las alertas.
-- **Varias fuentes:** con todos los portales como fuentes, `dist[v]` es el tiempo desde el portal más
-  cercano; siguiendo `pred` hasta un `-1` se sabe cuál.
-- **Sin pesos negativos:** un vértice se da por definitivo al sacarlo; una arista negativa podría
-  mejorarlo después. Los rechaza `Grafo.agregar_arista`.
-- **Complejidad:** O((V + E) log V): O(V) para crear `dist` y `pred` y O(E log V) por las tuplas del
-  montículo (como máximo una por arista relajada).
+### 4.5 Reconstruir el camino (usa una Pila)
 
-### 5.6 Reconstruir el camino (Pila)
-
-BFS y Dijkstra no devuelven el camino, sino el árbol de predecesores. `reconstruir_camino(pred, dist,
-destino)` sigue `pred` desde el destino hasta el `-1` (5 → 3 → 1 → 0), apilando cada vértice, y al
-desapilar lo entrega en orden: `[0, 1, 3, 5]`. Si `dist[destino]` es `INFINITO` devuelve un arreglo
-vacío. **Complejidad:** O(largo del camino).
-
-### 5.7 Pruebas
-
-Grafo de ejemplo de las guías, con resultados calculados a mano (A.5): 16 pruebas del `Grafo`, 15 de
-DFS y conectividad, 6 de BFS, 13 de Dijkstra y la de integración, que arma el `Grafo` real y comprueba
-que las cuatro piezas encajan (BFS 15 minutos frente a Dijkstra 12). Casos: grafo vacío, vértices
-inalcanzables, ciclos, aristas repetidas, peso 0, peso negativo, origen inexistente, varias fuentes y
-un camino de 3.000 vértices para DFS.
-
-**Frase para la defensa:** *"Usamos un solo TDA, el grafo con lista de adyacencia, y cada algoritmo
-reutiliza una estructura de la Fase 1 o 2: BFS la cola, DFS la pila y Dijkstra el montículo de mínimos,
-que por fin tiene un uso. Cada uno responde una pregunta distinta: DFS si la red está conectada, BFS
-con cuántos buses o paradas llego y Dijkstra en cuánto tiempo."*
+BFS y Dijkstra no devuelven el camino armado. Para cada estación devuelven de **qué estación se llegó
+a ella** (su "predecesor"). Para armar el camino se sigue esa pista **desde el destino hacia atrás**
+hasta el origen, apilando cada estación. Al desapilar, salen en el orden correcto: de origen a
+destino. Cuesta O(largo del camino).
 
 ---
 
-## 6. Uso de los grafos en la red troncal (Fase 3, firmado el 9-dic-2026)
+## 5. Resumen de costos
 
-> Resumen de las decisiones E2.1–E2.5 de `plan_fase3.md` (etapa 2). Las cifras salen de
-> `datos/red_troncal.json`; el tamaño de los grafos y su conectividad se comprobaron con el `Grafo` real.
-
-### 6.1 Tres grafos con el mismo TDA
-
-Se arman en `cargar_red` (etapa 3, bloque A), una vez por escenario y solo con los servicios activos de
-esa franja (88 en la mañana y 84 en la tarde).
-
-| Grafo | Vértice | Arista u → v (peso) | V / E (mañana) | Lo usan |
-|---|---|---|---|---|
-| **Físico** `G_F` | Estación | Algún servicio va de u a v sin parar (segundos del tramo; el menor si hay varios) | 140 / 687 | DFS (validar), BFS con límite (alcance), Dijkstra con varias fuentes (despacho), dibujo del mapa |
-| **De servicios** `G_S` | Las 140 estaciones y un vértice por (estación, servicio) | **Viaje** (s, k) → (s, k+1): segundos del tramo. **Abordar** estación → (estación, s): medio intervalo del servicio. **Bajar** (estación, s) → estación: 0 | 1.448 / 3.660 | DFS (validar) y Dijkstra (itinerario de menor tiempo) |
-| **De transbordos** `G_T` | Estación | Algún servicio pasa por u y **después** por v (peso 1) | 140 / 6.449 | BFS (itinerario con menos buses) |
-
-En `G_S` un **transbordo** es bajar + abordar otro servicio, y queda castigado por su espera. Los datos de
-cada vértice viven en el Simulador (`info_vertice`: posición = id → `(estación, servicio)`, con servicio
-`-1` en los de estación), no en el TDA.
-
-### 6.2 Un trabajo por algoritmo
-
-| Algoritmo | Pregunta | Dónde y cuándo |
+| Estructura | Operación principal | Costo |
 |---|---|---|
-| **DFS** + `es_fuertemente_conexo` | ¿Se puede ir de cualquier estación a cualquier otra? Si no, un pasajero podría nacer con un destino sin camino | `validar_red`, al reiniciar, sobre `G_F` y `G_S`. Si falla: `ValueError` con las estaciones que faltan |
-| **BFS** en `G_T` | ¿Con cuántos buses llego? (transbordos = buses − 1; en la red actual el máximo es 3 buses) | Bajo pedido: planificador y `GET /api/camino?criterio=transbordos`. Sin desempate por tiempo: el tiempo de esa opción se muestra aparte |
-| **BFS** con `limite=k` en `G_F` | ¿Qué estaciones quedan a k paradas o menos? | `GET /api/alcance` |
-| **Dijkstra** en `G_S` (una fuente) | Itinerario de menor tiempo de cada pasajero | Un árbol por estación de origen (D4), calculado **perezosamente** con su primer pasajero y guardado hasta reiniciar: como máximo 140 cálculos de ≈ 11–19 ms (según la máquina). Sin guardarlo serían unos 604 Dijkstra por tick en la mañana |
-| **Dijkstra** en `G_F` (9 portales como fuentes) | ¿Desde qué portal despacho el expreso y por dónde va? | Una vez al cargar (la red no cambia, R6). Reemplaza a `_portal_mas_cercano` |
-| `reconstruir_camino` | El camino concreto | Después de cada BFS o Dijkstra: itinerario, planificador y recorrido del expreso |
+| Arreglo dinámico | agregar al final / ir a una posición | O(1) amortizado / O(1) |
+| Pila, Cola | meter y sacar | O(1) |
+| Cola con prioridad (2 niveles) | meter y sacar | O(1) |
+| Cola circular | rotar al siguiente andén | O(1) |
+| Árbol AVL | insertar / rango / mínimo y máximo | O(log n) / O(log n + k) / O(log n) |
+| Montículo | ver el primero / insertar / sacar el primero | O(1) / O(log n) / O(log n) |
+| Árbol de segmentos | consultar rango / actualizar / total | O(log n) / O(log n) / O(1) |
+| Grafo | agregar vértice o flecha / vecinos | O(1) amortizado / O(1) |
+| BFS, DFS | recorrer desde un origen | O(V + E) |
+| Dijkstra | menor tiempo desde una o varias fuentes | O((V + E) log V) |
+| Reconstruir camino | seguir los predecesores | O(largo del camino) |
 
-**Las premisas de la sección 2, con honestidad:** la red **no cambia** durante la simulación; lo que
-cambia son las preguntas (cientos de pasajeros por tick piden itinerario y el operador elige origen y
-destino en el momento). Por eso se guarda lo que no cambia (árboles por origen y despacho) y se calcula
-lo que sí. Supuesto nuevo que se declara: la espera al abordar es **medio intervalo** del servicio.
+---
 
-### 6.3 Cómo cambian las estructuras de la Fase 2
+## 6. Cómo decidimos dónde usar cada estructura
 
-| Estructura | Uso en la red |
-|---|---|
-| `ColaCircular` | Un anillo por pareja de servicios (44 en la mañana, 42 en la tarde), como el FB28 |
-| `ColaPrioridad` | Una fila por (estación, servicio): son los vértices de `G_S` donde se aborda. Solo en el nivel detalle |
-| `Cola` | Tramos del itinerario del pasajero `(servicio, estación donde bajar)` y BFS |
-| `Pila` | Deshacer, DFS y reconstruir camino |
-| `Monticulo("minimos")` | Dijkstra |
-| `Monticulo("maximos")` | Alertas de toda la red; la tupla identifica la fila `(estación, servicio)` |
-| `ArbolAVL` (esperas) | Clave `(espera, id)` global; el pasajero guarda su servicio |
-| `ArbolAVL` (nombres, D6) | Búsqueda por nombre y por prefijo con `rango`. **Declarado:** son 140 nombres que no cambian (choca con la premisa 1); un arreglo ordenado con búsqueda binaria rendiría igual. Se reutiliza el AVL por el prefijo |
-| `ArbolSegmentos` | Uno por servicio activo en el nivel detalle |
+No metimos estructuras "porque sí". Cada uso tuvo que cumplir estas reglas:
 
-### 6.4 Dónde quedó en el código (etapa 3, 9-dic)
+1. **Que los datos cambien.** Si una colección es pequeña y fija, un arreglo simple rinde igual. Una
+   estructura avanzada se justifica cuando los datos cambian durante la simulación y se consultan
+   muchas veces.
+2. **Que sirva al operador.** El objetivo del simulador es **apoyar las decisiones del operador en
+   hora pico**. Acelerar una consulta que nadie usa no aporta.
+3. **Un trabajo propio por estructura.** Cada una responde una pregunta distinta. Por eso conviven,
+   por ejemplo, la cola con prioridad (pasajeros, dos niveles fijos) y el montículo (alertas,
+   prioridad continua).
+4. **No quitar nada de lo anterior.** Todo lo de la Fase 1 sigue funcionando.
 
-| Pregunta | Método de `simulador/red.py` | Algoritmo | En el `Simulador` |
-|---|---|---|---|
-| ¿La red está bien conectada? | `validar` (lo llama `crear_red`) | DFS + fuertemente conexo | al armar la red, la primera vez que se consulta |
-| ¿Cuál es el itinerario más rápido? | `itinerario` (árbol guardado por origen, D4) | Dijkstra + reconstruir camino | `camino(origen, destino, "tiempo")` |
-| ¿Con cuántos buses llego? | `menos_buses` | BFS en `G_T` | `camino(origen, destino, "transbordos")` |
-| ¿Hasta dónde llego con k paradas? | `alcance` | BFS con límite | `alcance(origen, paradas)` |
-| ¿Desde qué portal sale el expreso? | `despacho` (calculado una vez) | Dijkstra con varias fuentes | listo para el bloque E |
-| ¿Cómo se llama esa estación? | `buscar` | AVL de nombres (`rango` por prefijo) | `buscar_estaciones(texto)` |
-
-**Dos niveles de detalle (§2.1 del plan):** el nivel **red** (todas las estaciones, flujos agregados)
-siempre está activo; el nivel **detalle** (buses y pasajeros individuales, lo de la Fase 2) solo para
-los servicios seleccionados. Un pasajero que hace transbordo a un servicio no activo pasa al nivel red,
-y al activar una troncal sus filas arrancan con la espera que ya traía el nivel red.
+**Con honestidad sobre la escala:** con unas decenas de andenes, recorrer una lista también sería
+rápido. El argumento es de diseño: el costo de estas estructuras crece muy despacio, y por eso el
+mismo código pasó de una ruta de 13 estaciones a una red de 140 sin cambiar de estructura.

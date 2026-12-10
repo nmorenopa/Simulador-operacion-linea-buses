@@ -193,6 +193,14 @@ def test_alcance_muestra_lo_mismo_que_la_api(pagina, servidor):
     esperado = _api(servidor, f"api/alcance?origen={origen}&paradas=2")["estaciones"]
     pagina.wait_for_function(f"document.querySelectorAll('.insignia-alcance').length === {len(esperado)}")
     assert pagina.locator(".alcance__estacion").count() == len(esperado) - 1   # sin la de salida
+    # Un solo grupo por número de paradas, de menor a mayor, aunque la API las entregue por id.
+    # Se mira con 3 paradas: desde Portal Norte, Calle 100 (a 2) llega después de las de 3.
+    pagina.eval_on_selector("#alcance-paradas",
+                            "(c) => { c.value = 3; c.dispatchEvent(new Event('input')); }")
+    con_tres = _api(servidor, f"api/alcance?origen={origen}&paradas=3")["estaciones"]
+    pagina.wait_for_function(f"document.querySelectorAll('.insignia-alcance').length === {len(con_tres)}")
+    grupos = [int(g) for g in pagina.eval_on_selector_all(".alcance__grupo", "(gs) => gs.map((g) => g.dataset.tramos)")]
+    assert grupos == sorted({e["tramos"] for e in con_tres if e["tramos"] > 0})
     # Al volver al Recorrido, los números se quitan del mapa
     pagina.click("#pestana-recorrido")
     assert pagina.locator(".insignia-alcance").count() == 0
@@ -221,10 +229,11 @@ def test_elegir_una_troncal_dice_si_corre_la_simulacion(pagina, servidor):
     assert f"{en_f} estaciones" in pagina.locator("#troncales-nombre").inner_text()
     assert "para en 6 de sus estaciones" in pagina.locator("#troncales-nota").inner_text()
 
-    # Suba (C): no hay buses simulados
+    # Suba (C): el FB28 no pasa por ahí; la nota dice cuántas rutas de esa troncal se pueden simular
     pagina.click("#troncales-fichas [data-zona=C]")
     assert pagina.get_attribute("#troncales-fichas [data-zona=F]", "aria-pressed") == "false"
-    assert "Sin simulación en vivo" in pagina.locator("#troncales-nota").inner_text()
+    en_c = sum(1 for r in _api(servidor, "api/rutas")["rutas"] if "C" in r["zonas"])
+    assert f"Aquí paran {en_c} rutas que se pueden simular" in pagina.locator("#troncales-nota").inner_text()
 
     pagina.click("#troncales-todas")
     assert pagina.locator("#troncales-detalle").is_hidden()
@@ -284,6 +293,65 @@ def test_viajar_desde_la_ficha_y_misma_estacion(pagina):
     _elegir_en_buscador(pagina, "#viaje-destino", "portal norte")
     pagina.wait_for_selector("#viaje-resultado .vacio:has-text('no hay viaje que planear')")
     assert "no hay viaje que planear" in pagina.locator("#viaje-anuncio").inner_text()
+
+
+def _esperar_ruta(pagina, estaciones):
+    pagina.wait_for_function(f"document.querySelectorAll('#lista-estaciones li').length === {estaciones}")
+
+
+def test_cambiar_la_ruta_simulada_desde_el_selector(pagina, servidor):
+    pagina.click("#boton-rutas")
+    assert pagina.locator("#rutas").is_visible()
+    assert pagina.locator(".ruta").count() == 38
+    assert pagina.get_attribute(".ruta[data-ruta='B28-F28']", "aria-current") == "true"
+    # El buscador filtra sin importar tildes ni mayúsculas
+    pagina.fill("#rutas-buscar", "USME")
+    assert pagina.locator(".ruta[data-ruta='C17-H17']").is_visible()
+    assert not pagina.locator(".ruta[data-ruta='B28-F28']").is_visible()
+    pagina.click(".ruta[data-ruta='C17-H17']")
+    _esperar_ruta(pagina, 22)
+    assert not pagina.locator("#rutas").is_visible()
+
+    # La API dice que corre la C17/H17 y la página lo muestra en todos lados
+    assert _api(servidor, "api/rutas")["actual"] == "C17-H17"
+    assert pagina.inner_text("#ruta-codigos").split() == ["C17", "H17"]
+    assert "C17/H17" in pagina.title()
+    assert pagina.inner_text("#leyenda-bus-b") == "Bus C17, hacia Portal Suba"
+    assert pagina.inner_text("#sector-destino-f") == "hacia Portal Usme"
+    assert pagina.locator("#lista-estaciones .codigo--b").first.inner_text() == "C17"
+    assert pagina.locator(".bus").count() == len(_api(servidor, "api/estado")["buses"])
+
+    # Cambiar de franja conserva la ruta elegida
+    pagina.click("[data-escenario=tarde]")
+    pagina.wait_for_function("document.getElementById('reloj-escenario').textContent.includes('tarde')")
+    _esperar_ruta(pagina, 22)
+    assert _api(servidor, "api/ruta")["id"] == "C17-H17"
+    assert pagina.errores == []
+
+
+def test_simular_desde_la_troncal_y_desde_la_ficha_de_la_red(pagina, servidor):
+    # Desde el selector de troncales: el selector de rutas abre filtrado por esa troncal
+    pagina.click("#troncales-fichas [data-zona=K]")
+    pagina.click("#troncales-rutas")
+    en_k = [r["id"] for r in _api(servidor, "api/rutas")["rutas"] if "K" in r["zonas"]]
+    assert pagina.locator(".ruta").count() == len(en_k)
+    assert "troncal K" in pagina.inner_text("#rutas-filtro-texto")
+    pagina.click("#rutas-todas")
+    assert pagina.locator(".ruta").count() == 38
+    pagina.keyboard.press("Escape")
+    assert not pagina.locator("#rutas").is_visible()
+
+    # Desde la ficha de una estación de la red: tocar un servicio y "Simular la ruta"
+    _elegir_en_buscador(pagina, "#buscar-estacion", "portal usme")
+    pagina.wait_for_selector("#ficha-red:not([hidden])")
+    assert pagina.locator("#ficha-red-simular").is_hidden()
+    pagina.click("#ficha-red-servicios button:has-text('H17')")
+    assert pagina.inner_text("#ficha-red-simular") == "Simular la ruta C17/H17"
+    pagina.click("#ficha-red-simular")
+    _esperar_ruta(pagina, 22)
+    assert _api(servidor, "api/ruta")["id"] == "C17-H17"
+    assert pagina.locator("#ficha-red").is_hidden()
+    assert pagina.errores == []
 
 
 def test_letras_propias_cargan_desde_web_fuentes(pagina):
