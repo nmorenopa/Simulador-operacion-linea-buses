@@ -3,37 +3,35 @@
 //
 // Cada tick, Python dice dónde está cada bus: en un andén (en estación) o entre
 // "parada" y "siguiente_parada" con un avance = 1 - ticks_restantes / duracion_tramo.
-// El JS NO decide nada: solo convierte ese avance en un punto de la línea y,
+// El JS NO decide nada: solo convierte ese avance en un punto de la vía y,
 // con requestAnimationFrame, desliza el bus desde donde estaba hasta ese punto
 // durante el tiempo que dura un tick en pantalla. Así se ve fluido sin saltos.
 // =============================================================================
 
 /* global L */
 
-function interpolar(a, b, t) {
-    return L.latLng(a.lat + (b.lat - a.lat) * t, a.lng + (b.lng - a.lng) * t);
+import { puntoEnRecorrido } from "./mapa.js";
+import { enTexto } from "./texto.js";
+
+// Posición de un bus a lo largo del recorrido, contada en andenes: 3 = en el andén 3;
+// 3,25 = un cuarto del camino entre el andén 3 y el 4. Python siempre manda
+// siguiente_parada = parada + 1 (y después del último andén, el 0).
+function posicion(bus) {
+    if (!bus.en_transito) return bus.parada;
+    return bus.parada + (1 - bus.ticks_restantes / bus.duracion_tramo);
 }
 
 export function crearCapaBuses(vista) {
     const capa = L.layerGroup().addTo(vista.mapa);
-    const buses = new Map();   // id del bus -> { marcador, desde, hasta, datos }
+    const buses = new Map();   // id del bus -> { marcador, desde, hasta, actual, clase }
     let inicioAnimacion = 0;
     let duracionAnimacion = 250;
 
-    // Punto del mapa que corresponde al estado de un bus (con su carril).
-    function objetivo(bus) {
-        const origen = vista.posiciones[bus.parada];
-        if (!bus.en_transito) {
-            return origen;
-        }
-        const destino = vista.posiciones[bus.siguiente_parada];
-        const avance = 1 - bus.ticks_restantes / bus.duracion_tramo;
-        return interpolar(origen, destino, avance);
-    }
-
+    // El color va por el SENTIDO del andén donde está (o del que salió), no por el
+    // código: en las rutas fáciles los dos sentidos tienen el mismo código
     function clase(bus) {
         if (bus.expreso) return "bus bus--expreso";
-        return bus.servicio === "F28" ? "bus bus--f" : "bus bus--b";
+        return vista.ruta.andenes[bus.parada].sentido === "F" ? "bus bus--f" : "bus bus--b";
     }
 
     function icono(bus) {
@@ -42,36 +40,46 @@ export function crearCapaBuses(vista) {
     }
 
     function texto(bus) {
-        const tipo = bus.expreso ? `Expreso → andén ${bus.anden_destino}` : bus.servicio;
-        return `Bus ${bus.id} · ${tipo} · ${bus.pasajeros}/${bus.capacidad} a bordo`;
+        const aBordo = `${bus.pasajeros} de ${bus.capacidad} a bordo`;
+        if (bus.expreso) {
+            const destino = vista.ruta ? vista.ruta.andenes[bus.anden_destino] : null;
+            const hacia = destino ? `${destino.nombre} (${destino.servicio})` : `el andén ${bus.anden_destino}`;
+            return `Bus ${bus.id}, expreso hacia ${hacia}: ${aBordo}`;
+        }
+        return `Bus ${bus.id}, ${bus.servicio}: ${aBordo}`;
     }
 
-    // Recibe el estado nuevo: cada bus guarda dónde está dibujado AHORA (desde) y a
-    // dónde debe llegar (hasta). La animación los une en `duracion` milisegundos.
+    // Recibe el estado nuevo: cada bus guarda dónde va AHORA (desde) y a dónde debe
+    // llegar (hasta), las dos como posición en andenes. La animación las une en
+    // `duracion` milisegundos.
     function actualizar(estado, duracion) {
         duracionAnimacion = duracion;
         inicioAnimacion = performance.now();
         const vistos = new Set();
+        const n = vista.ruta.andenes.length;
 
         estado.buses.forEach((bus) => {
             vistos.add(bus.id);
-            const hasta = objetivo(bus);
+            let hasta = posicion(bus);
             let registro = buses.get(bus.id);
             if (!registro) {
-                const marcador = L.marker(hasta, { icon: icono(bus), keyboard: false }).addTo(capa);
-                marcador.bindTooltip(texto(bus), { direction: "top", offset: [0, -8] });
-                registro = { marcador, desde: hasta, hasta, clase: clase(bus) };
+                const marcador = L.marker(puntoEnRecorrido(vista, hasta), { icon: icono(bus), keyboard: false }).addTo(capa);
+                marcador.bindTooltip(enTexto(texto(bus)), { direction: "top", offset: [0, -8] });
+                registro = { marcador, desde: hasta, hasta, actual: hasta, clase: clase(bus) };
                 buses.set(bus.id, registro);
             } else {
-                registro.desde = registro.marcador.getLatLng();
+                const desde = ((registro.actual % n) + n) % n;
+                // Del último andén (25,9) al primero (0,1) hay un paso corto, no una vuelta
+                // entera hacia atrás: se cuenta como 26,1.
+                if (hasta - desde < -n / 2) hasta += n;
+                registro.desde = desde;
                 registro.hasta = hasta;
                 if (registro.clase !== clase(bus)) {       // cambió de servicio o dejó de ser expreso
                     registro.marcador.setIcon(icono(bus));
                     registro.clase = clase(bus);
                 }
-                registro.marcador.setTooltipContent(texto(bus));
+                registro.marcador.setTooltipContent(enTexto(texto(bus)));
             }
-            registro.datos = bus;
         });
 
         // Buses que ya no existen (por ejemplo, un despacho deshecho)
@@ -83,27 +91,18 @@ export function crearCapaBuses(vista) {
         }
     }
 
-    // Al hacer zoom cambian las posiciones de los carriles: se recolocan sin animar.
-    function recolocar() {
-        for (const registro of buses.values()) {
-            if (!registro.datos) continue;
-            const punto = objetivo(registro.datos);
-            registro.desde = punto;
-            registro.hasta = punto;
-            registro.marcador.setLatLng(punto);
-        }
-    }
-    vista.alCambiarZoom.push(recolocar);
-
     function cuadro(ahora) {
         // Con duración 0 (dibujar sin animar, al cargar o reiniciar) se salta directo
         // al final: dividir entre 0 daría NaN y Leaflet rechaza esa coordenada.
         const t = duracionAnimacion > 0
             ? Math.min(1, Math.max(0, (ahora - inicioAnimacion) / duracionAnimacion))
             : 1;
+        // Cada cuadro se busca el punto de nuevo: si el zoom cambió los carriles, el bus
+        // aparece de una vez en su carril nuevo.
         try {
             for (const registro of buses.values()) {
-                registro.marcador.setLatLng(interpolar(registro.desde, registro.hasta, t));
+                registro.actual = registro.desde + (registro.hasta - registro.desde) * t;
+                registro.marcador.setLatLng(puntoEnRecorrido(vista, registro.actual));
             }
         } finally {
             requestAnimationFrame(cuadro);   // pase lo que pase, el siguiente cuadro se pide

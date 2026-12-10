@@ -4,6 +4,8 @@
 // innerHTML (así nunca se interpreta como HTML).
 // =============================================================================
 
+import { crearCodigo } from "./servicios.js";
+
 const formatoEntero = new Intl.NumberFormat("es-CO");
 const formatoDecimal = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -43,11 +45,13 @@ export function avisar(texto, tipo = "info") {
 
 // --- Panel "Atender ahora" (montículo de máximos) -------------------------------
 // Recibe la lista de GET /api/alertas: ya viene en orden de urgencia (la raíz
-// del montículo primero). Cada fila: posición, andén, sentido, severidad y tiempo.
+// del montículo primero). Cada fila: puesto, estación, sentido, detalle y, a la
+// derecha, la severidad (en columna, para comparar de un vistazo).
 export function pintarAlertas(alertas, alElegir) {
     const lista = document.getElementById("lista-alertas");
     lista.replaceChildren();
     document.getElementById("alertas-vacio").hidden = alertas.length > 0;
+    document.getElementById("alertas-columnas").hidden = alertas.length === 0;
     document.getElementById("boton-atender").disabled = alertas.length === 0;
 
     alertas.forEach((alerta, posicion) => {
@@ -64,14 +68,13 @@ export function pintarAlertas(alertas, alElegir) {
         cuerpo.className = "alerta__cuerpo";
         const nombre = document.createElement("p");
         nombre.className = "alerta__nombre";
-        nombre.textContent = alerta.nombre;
-        const sentido = document.createElement("span");
-        sentido.className = alerta.sentido === "F" ? "chip chip--f" : "chip chip--b";
-        sentido.textContent = alerta.sentido === "F" ? "F28" : "B28";
-        nombre.append(" ", sentido);
+        const estacion = document.createElement("span");
+        estacion.className = "alerta__estacion";
+        estacion.textContent = alerta.nombre;
+        nombre.append(estacion, crearCodigo(alerta.sentido));
         const detalle = document.createElement("p");
         detalle.className = "alerta__detalle";
-        detalle.textContent = `${formatoEntero.format(alerta.esperando)} esperando · saturado hace ${formatoDecimal.format(alerta.minutos_saturado)} min`;
+        detalle.textContent = `${formatoEntero.format(alerta.esperando)} esperando, ${formatoDecimal.format(alerta.minutos_saturado)} min saturado`;
         const barra = document.createElement("div");
         barra.className = "barra-severidad";
         const relleno = document.createElement("span");
@@ -79,10 +82,12 @@ export function pintarAlertas(alertas, alElegir) {
         barra.append(relleno);
         cuerpo.append(nombre, detalle, barra);
 
+        // Severidad = personas esperando / capacidad del bus ("buses llenos", el
+        // título de la columna). Se lee en columna para comparar de un vistazo.
         const valor = document.createElement("span");
-        valor.className = "alerta__severidad";
+        valor.className = "alerta__cifra";
         valor.textContent = `×${formatoDecimal.format(alerta.severidad)}`;
-        valor.title = "Severidad publicada: personas esperando / capacidad del bus";
+        valor.title = "Severidad: personas esperando / capacidad del bus";
 
         fila.append(puesto, cuerpo, valor);
         fila.addEventListener("click", () => alElegir(alerta.anden));
@@ -119,8 +124,8 @@ export function pintarSector(resultado) {
     escribir("sector-pendientes", formatoEntero.format(resultado.andenes_pendientes));
     const critico = resultado.mas_critico;
     escribir("sector-critico", critico
-        ? `${critico.nombre} · ×${formatoDecimal.format(critico.severidad)}`
-        : "Ninguno: el sector está bajo control");
+        ? `${critico.nombre} (×${formatoDecimal.format(critico.severidad)})`
+        : "Ninguno, el sector está bajo control");
     document.getElementById("sector-critico").classList.toggle("sector-resultado__nombre--alerta", Boolean(critico));
 }
 
@@ -145,11 +150,10 @@ export function pintarEsperas(resultado, ruta) {
 
         const nombre = document.createElement("span");
         nombre.className = "barra-espera__nombre";
-        nombre.textContent = anden.nombre;
-        const chip = document.createElement("span");
-        chip.className = anden.sentido === "F" ? "chip chip--f" : "chip chip--b";
-        chip.textContent = `${anden.sentido}${ruta.numero_ruta}`;
-        nombre.append(" ", chip);
+        const texto = document.createElement("span");
+        texto.className = "barra-espera__texto";
+        texto.textContent = anden.nombre;
+        nombre.append(texto, crearCodigo(anden.sentido));
 
         const pista = document.createElement("span");
         pista.className = "barra-espera__pista";

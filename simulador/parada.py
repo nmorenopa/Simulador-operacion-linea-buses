@@ -29,6 +29,9 @@ class Parada:
             en el modo genérico.
         tipo: "salida_portal", "intermedio" o "llegada_portal" en la ruta real; None
             en el modo genérico.
+        servicio: código del servicio que sale de este andén ("B28", "C17", "2"...), tal
+            como viene en el JSON de la ruta; None en el modo genérico. Con él, un bus de
+            cualquier ruta muestra su código real (ver Bus.servicio()).
         tasa_llegada: probabilidad (entre 0 y 1) de que llegue un pasajero cada minuto.
         fila: ColaPrioridad con los pasajeros que esperan, ordenados por prioridad.
         total_llegados: pasajeros que han llegado a esta parada.
@@ -40,12 +43,13 @@ class Parada:
     """
 
     def __init__(self, id: int, nombre: str, tasa_llegada: float, sentido: str | None = None,
-                 lat: float | None = None, lon: float | None = None, tipo: str | None = None)->None:
+                 lat: float | None = None, lon: float | None = None, tipo: str | None = None,
+                 servicio: str | None = None)->None:
         """
         Crea una parada sin pasajeros. O(1).
 
-        sentido, lat, lon y tipo son opcionales y van al final para no cambiar las
-        llamadas que ya existen: solo los usa la ruta real.
+        sentido, lat, lon, tipo y servicio son opcionales y van al final para no cambiar
+        las llamadas que ya existen: solo los usa la ruta real.
 
         Lanza ValueError si la tasa de llegada no está entre 0 y 1 o si el
         sentido no es "B", "F" ni None.
@@ -61,6 +65,7 @@ class Parada:
         self.lat = lat
         self.lon = lon
         self.tipo = tipo
+        self.servicio = servicio
         self.tasa_llegada = tasa_llegada
         self.fila = ColaPrioridad(NIVELES_PRIORIDAD)
 

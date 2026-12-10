@@ -1,0 +1,1000 @@
+{
+  "id": "E32-F32",
+  "ruta": "32",
+  "nombre": "Portal Américas ↔ NQS Calle 75 (E32 / F32)",
+  "generado": "2026-12-09",
+  "num_estaciones": 13,
+  "num_andenes": 26,
+  "andenes": [
+    {
+      "id": 0,
+      "orden_estacion": 1,
+      "nombre": "Portal Américas",
+      "codigo": 5000,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.629381,
+      "lon": -74.173058,
+      "es_portal": true,
+      "tipo": "salida_portal"
+    },
+    {
+      "id": 1,
+      "orden_estacion": 2,
+      "nombre": "Patio Bonito",
+      "codigo": 5001,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.63318,
+      "lon": -74.164614,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 2,
+      "orden_estacion": 3,
+      "nombre": "Transversal 86",
+      "codigo": 5005,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.634195,
+      "lon": -74.152068,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 3,
+      "orden_estacion": 4,
+      "nombre": "Banderas",
+      "codigo": 5100,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.631295,
+      "lon": -74.14577,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 4,
+      "orden_estacion": 5,
+      "nombre": "Av Américas - Av. Boyacá",
+      "codigo": 5102,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.630118,
+      "lon": -74.134225,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 5,
+      "orden_estacion": 6,
+      "nombre": "Puente Aranda",
+      "codigo": 12000,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.62567,
+      "lon": -74.104639,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 6,
+      "orden_estacion": 7,
+      "nombre": "Zona Industrial",
+      "codigo": 12007,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.620325,
+      "lon": -74.098686,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 7,
+      "orden_estacion": 8,
+      "nombre": "CAD",
+      "codigo": 7109,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.623416,
+      "lon": -74.084181,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 8,
+      "orden_estacion": 9,
+      "nombre": "Av. Eldorado",
+      "codigo": 7108,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.630122,
+      "lon": -74.079958,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 9,
+      "orden_estacion": 10,
+      "nombre": "Universidad Nacional",
+      "codigo": 7107,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.637121,
+      "lon": -74.079326,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 10,
+      "orden_estacion": 11,
+      "nombre": "7 de Agosto",
+      "codigo": 7104,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.657295,
+      "lon": -74.077686,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 11,
+      "orden_estacion": 12,
+      "nombre": "Avenida Chile",
+      "codigo": 7103,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.666353,
+      "lon": -74.074575,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 12,
+      "orden_estacion": 13,
+      "nombre": "NQS Calle 75",
+      "codigo": 7102,
+      "sentido": "B",
+      "servicio": "E32",
+      "lat": 4.670151,
+      "lon": -74.071305,
+      "es_portal": false,
+      "tipo": "llegada_portal"
+    },
+    {
+      "id": 13,
+      "orden_estacion": 1,
+      "nombre": "NQS Calle 75",
+      "codigo": 7102,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.670151,
+      "lon": -74.071305,
+      "es_portal": false,
+      "tipo": "salida_portal"
+    },
+    {
+      "id": 14,
+      "orden_estacion": 2,
+      "nombre": "Avenida Chile",
+      "codigo": 7103,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.666353,
+      "lon": -74.074575,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 15,
+      "orden_estacion": 3,
+      "nombre": "7 de Agosto",
+      "codigo": 7104,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.657295,
+      "lon": -74.077686,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 16,
+      "orden_estacion": 4,
+      "nombre": "Universidad Nacional",
+      "codigo": 7107,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.637121,
+      "lon": -74.079326,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 17,
+      "orden_estacion": 5,
+      "nombre": "Av. Eldorado",
+      "codigo": 7108,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.630122,
+      "lon": -74.079958,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 18,
+      "orden_estacion": 6,
+      "nombre": "CAD",
+      "codigo": 7109,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.623416,
+      "lon": -74.084181,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 19,
+      "orden_estacion": 7,
+      "nombre": "Zona Industrial",
+      "codigo": 12007,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.620325,
+      "lon": -74.098686,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 20,
+      "orden_estacion": 8,
+      "nombre": "Puente Aranda",
+      "codigo": 12000,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.62567,
+      "lon": -74.104639,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 21,
+      "orden_estacion": 9,
+      "nombre": "Av Américas - Av. Boyacá",
+      "codigo": 5102,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.630118,
+      "lon": -74.134225,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 22,
+      "orden_estacion": 10,
+      "nombre": "Banderas",
+      "codigo": 5100,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.631295,
+      "lon": -74.14577,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 23,
+      "orden_estacion": 11,
+      "nombre": "Transversal 86",
+      "codigo": 5005,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.634195,
+      "lon": -74.152068,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 24,
+      "orden_estacion": 12,
+      "nombre": "Patio Bonito",
+      "codigo": 5001,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.63318,
+      "lon": -74.164614,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 25,
+      "orden_estacion": 13,
+      "nombre": "Portal Américas",
+      "codigo": 5000,
+      "sentido": "F",
+      "servicio": "F32",
+      "lat": 4.629381,
+      "lon": -74.173058,
+      "es_portal": true,
+      "tipo": "llegada_portal"
+    }
+  ],
+  "global": {
+    "capacidad_bus": 250,
+    "tipo_vehiculo": "biarticulado",
+    "probabilidad_prioritario": 0.08,
+    "reserva_emergencia": 6,
+    "indice_evasion": 0.1797,
+    "factor_correccion_demanda": 1.2191,
+    "segundos_retorno_portal": 60
+  },
+  "escenarios": {
+    "manana": {
+      "hora_inicio": "05:30",
+      "ventana_datos": [
+        "05:30",
+        "08:30"
+      ],
+      "tramos": [
+        {
+          "desde": 0,
+          "hasta": 1,
+          "segundos": 357,
+          "distancia_metros": 1899,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 1,
+          "hasta": 2,
+          "segundos": 390,
+          "distancia_metros": 2094,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 2,
+          "hasta": 3,
+          "segundos": 182,
+          "distancia_metros": 981,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 3,
+          "hasta": 4,
+          "segundos": 209,
+          "distancia_metros": 1126,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 4,
+          "hasta": 5,
+          "segundos": 624,
+          "distancia_metros": 3353,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 5,
+          "hasta": 6,
+          "segundos": 168,
+          "distancia_metros": 905,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 6,
+          "hasta": 7,
+          "segundos": 564,
+          "distancia_metros": 3046,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 7,
+          "hasta": 8,
+          "segundos": 169,
+          "distancia_metros": 913,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 8,
+          "hasta": 9,
+          "segundos": 165,
+          "distancia_metros": 891,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 9,
+          "hasta": 10,
+          "segundos": 407,
+          "distancia_metros": 2200,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 10,
+          "hasta": 11,
+          "segundos": 204,
+          "distancia_metros": 1101,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 11,
+          "hasta": 12,
+          "segundos": 76,
+          "distancia_metros": 407,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 12,
+          "hasta": 13,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        },
+        {
+          "desde": 13,
+          "hasta": 14,
+          "segundos": 66,
+          "distancia_metros": 409,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 14,
+          "hasta": 15,
+          "segundos": 189,
+          "distancia_metros": 1186,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 15,
+          "hasta": 16,
+          "segundos": 364,
+          "distancia_metros": 2291,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 16,
+          "hasta": 17,
+          "segundos": 113,
+          "distancia_metros": 713,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 17,
+          "hasta": 18,
+          "segundos": 147,
+          "distancia_metros": 926,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 18,
+          "hasta": 19,
+          "segundos": 456,
+          "distancia_metros": 2866,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 19,
+          "hasta": 20,
+          "segundos": 143,
+          "distancia_metros": 904,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 20,
+          "hasta": 21,
+          "segundos": 536,
+          "distancia_metros": 3370,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 21,
+          "hasta": 22,
+          "segundos": 203,
+          "distancia_metros": 1276,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 22,
+          "hasta": 23,
+          "segundos": 115,
+          "distancia_metros": 723,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 23,
+          "hasta": 24,
+          "segundos": 348,
+          "distancia_metros": 2196,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 24,
+          "hasta": 25,
+          "segundos": 237,
+          "distancia_metros": 1497,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 25,
+          "hasta": 0,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        }
+      ],
+      "tasas_llegada": [
+        {
+          "anden": 0,
+          "pasajeros_por_hora": 1624.9,
+          "sin_calibrar": 2029.3
+        },
+        {
+          "anden": 1,
+          "pasajeros_por_hora": 252.4,
+          "sin_calibrar": 315.2
+        },
+        {
+          "anden": 2,
+          "pasajeros_por_hora": 319.7,
+          "sin_calibrar": 399.3
+        },
+        {
+          "anden": 3,
+          "pasajeros_por_hora": 553.5,
+          "sin_calibrar": 691.2
+        },
+        {
+          "anden": 4,
+          "pasajeros_por_hora": 118.7,
+          "sin_calibrar": 148.2
+        },
+        {
+          "anden": 5,
+          "pasajeros_por_hora": 29.6,
+          "sin_calibrar": 37.0
+        },
+        {
+          "anden": 6,
+          "pasajeros_por_hora": 43.4,
+          "sin_calibrar": 54.2
+        },
+        {
+          "anden": 7,
+          "pasajeros_por_hora": 70.0,
+          "sin_calibrar": 87.4
+        },
+        {
+          "anden": 8,
+          "pasajeros_por_hora": 17.2,
+          "sin_calibrar": 21.5
+        },
+        {
+          "anden": 9,
+          "pasajeros_por_hora": 14.9,
+          "sin_calibrar": 18.6
+        },
+        {
+          "anden": 10,
+          "pasajeros_por_hora": 40.9,
+          "sin_calibrar": 51.1
+        },
+        {
+          "anden": 11,
+          "pasajeros_por_hora": 36.0,
+          "sin_calibrar": 44.9
+        },
+        {
+          "anden": 12,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        },
+        {
+          "anden": 13,
+          "pasajeros_por_hora": 12.7,
+          "sin_calibrar": 15.9
+        },
+        {
+          "anden": 14,
+          "pasajeros_por_hora": 24.4,
+          "sin_calibrar": 30.5
+        },
+        {
+          "anden": 15,
+          "pasajeros_por_hora": 27.8,
+          "sin_calibrar": 34.7
+        },
+        {
+          "anden": 16,
+          "pasajeros_por_hora": 10.1,
+          "sin_calibrar": 12.6
+        },
+        {
+          "anden": 17,
+          "pasajeros_por_hora": 11.7,
+          "sin_calibrar": 14.6
+        },
+        {
+          "anden": 18,
+          "pasajeros_por_hora": 47.5,
+          "sin_calibrar": 59.3
+        },
+        {
+          "anden": 19,
+          "pasajeros_por_hora": 29.4,
+          "sin_calibrar": 36.8
+        },
+        {
+          "anden": 20,
+          "pasajeros_por_hora": 20.1,
+          "sin_calibrar": 25.1
+        },
+        {
+          "anden": 21,
+          "pasajeros_por_hora": 80.5,
+          "sin_calibrar": 100.5
+        },
+        {
+          "anden": 22,
+          "pasajeros_por_hora": 375.2,
+          "sin_calibrar": 468.6
+        },
+        {
+          "anden": 23,
+          "pasajeros_por_hora": 216.8,
+          "sin_calibrar": 270.7
+        },
+        {
+          "anden": 24,
+          "pasajeros_por_hora": 171.1,
+          "sin_calibrar": 213.7
+        },
+        {
+          "anden": 25,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        }
+      ],
+      "flota_base": 38,
+      "flota_base_por_sentido": {
+        "B": 22,
+        "F": 16
+      },
+      "tope_flota": 44
+    },
+    "tarde": {
+      "hora_inicio": "15:45",
+      "ventana_datos": [
+        "15:45",
+        "18:45"
+      ],
+      "tramos": [
+        {
+          "desde": 0,
+          "hasta": 1,
+          "segundos": 306,
+          "distancia_metros": 1899,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 1,
+          "hasta": 2,
+          "segundos": 337,
+          "distancia_metros": 2094,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 2,
+          "hasta": 3,
+          "segundos": 158,
+          "distancia_metros": 981,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 3,
+          "hasta": 4,
+          "segundos": 181,
+          "distancia_metros": 1126,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 4,
+          "hasta": 5,
+          "segundos": 540,
+          "distancia_metros": 3353,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 5,
+          "hasta": 6,
+          "segundos": 145,
+          "distancia_metros": 905,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 6,
+          "hasta": 7,
+          "segundos": 491,
+          "distancia_metros": 3046,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 7,
+          "hasta": 8,
+          "segundos": 147,
+          "distancia_metros": 913,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 8,
+          "hasta": 9,
+          "segundos": 144,
+          "distancia_metros": 891,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 9,
+          "hasta": 10,
+          "segundos": 355,
+          "distancia_metros": 2200,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 10,
+          "hasta": 11,
+          "segundos": 178,
+          "distancia_metros": 1101,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 11,
+          "hasta": 12,
+          "segundos": 66,
+          "distancia_metros": 407,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 12,
+          "hasta": 13,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        },
+        {
+          "desde": 13,
+          "hasta": 14,
+          "segundos": 96,
+          "distancia_metros": 409,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 14,
+          "hasta": 15,
+          "segundos": 275,
+          "distancia_metros": 1186,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 15,
+          "hasta": 16,
+          "segundos": 530,
+          "distancia_metros": 2291,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 16,
+          "hasta": 17,
+          "segundos": 161,
+          "distancia_metros": 713,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 17,
+          "hasta": 18,
+          "segundos": 209,
+          "distancia_metros": 926,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 18,
+          "hasta": 19,
+          "segundos": 640,
+          "distancia_metros": 2866,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 19,
+          "hasta": 20,
+          "segundos": 196,
+          "distancia_metros": 904,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 20,
+          "hasta": 21,
+          "segundos": 701,
+          "distancia_metros": 3370,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 21,
+          "hasta": 22,
+          "segundos": 243,
+          "distancia_metros": 1276,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 22,
+          "hasta": 23,
+          "segundos": 138,
+          "distancia_metros": 723,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 23,
+          "hasta": 24,
+          "segundos": 418,
+          "distancia_metros": 2196,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 24,
+          "hasta": 25,
+          "segundos": 285,
+          "distancia_metros": 1497,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 25,
+          "hasta": 0,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        }
+      ],
+      "tasas_llegada": [
+        {
+          "anden": 0,
+          "pasajeros_por_hora": 137.8,
+          "sin_calibrar": 208.4
+        },
+        {
+          "anden": 1,
+          "pasajeros_por_hora": 13.8,
+          "sin_calibrar": 20.9
+        },
+        {
+          "anden": 2,
+          "pasajeros_por_hora": 12.6,
+          "sin_calibrar": 19.0
+        },
+        {
+          "anden": 3,
+          "pasajeros_por_hora": 44.6,
+          "sin_calibrar": 67.4
+        },
+        {
+          "anden": 4,
+          "pasajeros_por_hora": 24.2,
+          "sin_calibrar": 36.6
+        },
+        {
+          "anden": 5,
+          "pasajeros_por_hora": 47.9,
+          "sin_calibrar": 72.5
+        },
+        {
+          "anden": 6,
+          "pasajeros_por_hora": 84.7,
+          "sin_calibrar": 128.2
+        },
+        {
+          "anden": 7,
+          "pasajeros_por_hora": 141.4,
+          "sin_calibrar": 213.8
+        },
+        {
+          "anden": 8,
+          "pasajeros_por_hora": 40.0,
+          "sin_calibrar": 60.5
+        },
+        {
+          "anden": 9,
+          "pasajeros_por_hora": 48.9,
+          "sin_calibrar": 74.0
+        },
+        {
+          "anden": 10,
+          "pasajeros_por_hora": 80.7,
+          "sin_calibrar": 122.1
+        },
+        {
+          "anden": 11,
+          "pasajeros_por_hora": 106.7,
+          "sin_calibrar": 161.4
+        },
+        {
+          "anden": 12,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        },
+        {
+          "anden": 13,
+          "pasajeros_por_hora": 128.7,
+          "sin_calibrar": 194.6
+        },
+        {
+          "anden": 14,
+          "pasajeros_por_hora": 185.0,
+          "sin_calibrar": 279.8
+        },
+        {
+          "anden": 15,
+          "pasajeros_por_hora": 139.9,
+          "sin_calibrar": 211.6
+        },
+        {
+          "anden": 16,
+          "pasajeros_por_hora": 84.8,
+          "sin_calibrar": 128.2
+        },
+        {
+          "anden": 17,
+          "pasajeros_por_hora": 69.3,
+          "sin_calibrar": 104.8
+        },
+        {
+          "anden": 18,
+          "pasajeros_por_hora": 245.0,
+          "sin_calibrar": 370.5
+        },
+        {
+          "anden": 19,
+          "pasajeros_por_hora": 146.9,
+          "sin_calibrar": 222.1
+        },
+        {
+          "anden": 20,
+          "pasajeros_por_hora": 83.1,
+          "sin_calibrar": 125.6
+        },
+        {
+          "anden": 21,
+          "pasajeros_por_hora": 41.9,
+          "sin_calibrar": 63.4
+        },
+        {
+          "anden": 22,
+          "pasajeros_por_hora": 77.2,
+          "sin_calibrar": 116.8
+        },
+        {
+          "anden": 23,
+          "pasajeros_por_hora": 21.8,
+          "sin_calibrar": 32.9
+        },
+        {
+          "anden": 24,
+          "pasajeros_por_hora": 24.0,
+          "sin_calibrar": 36.2
+        },
+        {
+          "anden": 25,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        }
+      ],
+      "flota_base": 30,
+      "flota_base_por_sentido": {
+        "B": 9,
+        "F": 21
+      },
+      "tope_flota": 36
+    }
+  },
+  "unidades": {
+    "segundos": "s",
+    "distancia_metros": "m",
+    "pasajeros_por_hora": "pasajeros/h",
+    "lat_lon": "grados decimales WGS84"
+  },
+  "supuestos": "Generada desde red_troncal.json con generar_rutas_json.py. Demanda: la fórmula del FB28 (tasas_escenarios.csv) con los datos de la red, por el factor de calibración medido en el FB28 (0.8007 en la mañana y 0.6613 en la tarde). Ver datos/README.md, sección Rutas.",
+  "fuentes": "Ver datos/investigacion/fuentes.md (F3, F7, F10, F11, F17, F18, F19) y datos/investigacion/red/diagnostico_red.md",
+  "licencia": "Deriva de F10 y F17 (validaciones de TransMilenio; CC BY-SA 4.0 y CC BY 4.0): este archivo se distribuye bajo CC BY-SA 4.0, citando a TRANSMILENIO S.A. como fuente. Ver datos/README.md"
+}

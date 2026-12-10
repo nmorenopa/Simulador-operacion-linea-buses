@@ -144,6 +144,47 @@ A pedido de Nicolás, la IA planificó y escribió los endpoints `GET /api/red`,
 `ValueError` → 400). Para `/api/red` agregó `Simulador.red()` y los datos de dibujo de la `Red`
 (coordenadas, zona y colores). También escribió las 19 pruebas de `tests/test_api_red.py`. Nicolás revisa.
 
+### Etapa 5 — Interfaz web de la red (en curso)
+Nicolás puso las reglas: la skill `frontend-design`, solo `web/` (sin tocar `api/` ni `simulador/`), un
+panel de operación legible, rojo TransMilenio como acento y sin logos. También pidió aprobar la dirección
+visual antes de tocar archivos. La IA propuso la dirección "Rutero" y Nicolás la aprobó con dos
+decisiones: el B28 y el F28 usan los colores de la red, y las letras se guardan en `web/fuentes/`.
+- **5.1 (IA):** rehízo `estilos.css` e `index.html`:
+  - paleta "Rutero" y letras Barlow Semi Condensed y Atkinson Hyperlegible Next;
+  - barra blanca con franja roja y fichas de servicio;
+  - "Atender ahora" encabeza el panel y es lo único en rojo, junto con un pulso en el mapa sobre el
+    andén más urgente;
+  - pestañas en la columna izquierda (`pestanas.js`).
+
+  También ajustó los colores y textos de `mapa.js`, `ficha.js`, `paneles.js`, `estaciones.js` y
+  `buses.js` sin cambiar la lógica, y agregó 2 pruebas de humo. Nicolás revisa con el servidor.
+- **5.2 (IA):** escribió cuatro módulos nuevos:
+  - `red.js`: la red completa en el mapa, en un canvas debajo del FB28;
+  - `buscador.js`: campo con sugerencias sobre el AVL de nombres;
+  - `ficha_red.js`: los servicios de cada estación y el recorrido del servicio elegido;
+  - `alcance.js`: la pestaña Alcance con el BFS con límite.
+
+  Agregó en `api.js` las tres consultas que faltaban y 3 pruebas de humo, que comparan lo que muestra
+  la página con lo que responde la API.
+- **Ajustes de la 5.2 (IA, tras la revisión de Nicolás):**
+  - Dibuja solo la vía física, sin los saltos de los expresos, y segmenta las troncales por color
+    como el plano de referencia.
+  - Hace que el FB28 y sus buses sigan la troncal, con un Dijkstra simple en `red.js` que solo sirve
+    para el dibujo.
+  - Agrega el selector de troncales (`troncales.js`).
+  - Con permiso de Nicolás, agrega a `api/main.py` la cabecera `Cache-Control: no-cache` para los
+    archivos de la web.
+  - Suma 3 pruebas (2 de la web y 1 de la API).
+- **5.3 (IA):**
+  - Escribió `planificador.js`, la pestaña Viaje: pide el viaje más rápido (Dijkstra) y el de menos
+    buses (BFS) a `/api/camino` y los muestra lado a lado. Del elegido muestra la tira de rutero y
+    lo dibuja en el mapa.
+  - Afinó la regla de los tramos dibujados: un tramo sobra si un servicio para entre sus puntas o si
+    ya hay un camino dibujado casi igual de corto.
+  - Ajustó el modo presentación, la vista en celular y la accesibilidad; agregó `texto.js` para que
+    Leaflet no use `innerHTML`.
+  - Sumó 2 pruebas de humo y la §7 del documento interno de la web.
+
 ---
 
 ## Resumen

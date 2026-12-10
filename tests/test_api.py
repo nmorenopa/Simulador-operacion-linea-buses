@@ -51,6 +51,23 @@ def test_pagina_principal():
     assert "Simulador TransMilenio" in respuesta.text
 
 
+def test_archivos_web_se_revalidan_siempre():
+    """
+    Los archivos de web/ llevan "Cache-Control: no-cache": el navegador puede
+    guardarlos, pero pregunta si cambiaron antes de usarlos. Si no cambiaron,
+    el servidor responde 304 (sin cuerpo) gracias a la etiqueta ETag.
+    """
+    for ruta in ("/", "/js/main.js", "/css/estilos.css"):
+        respuesta = client.get(ruta)
+        assert respuesta.status_code == 200
+        assert respuesta.headers["cache-control"] == "no-cache"
+
+    etiqueta = client.get("/js/api.js").headers["etag"]
+    otra_vez = client.get("/js/api.js", headers={"If-None-Match": etiqueta})
+    assert otra_vez.status_code == 304
+    assert otra_vez.headers["cache-control"] == "no-cache"
+
+
 def test_api_no_la_tapa_la_web():
     """
     La web está montada en "/", que atrapa cualquier dirección. Si el mount
@@ -282,3 +299,36 @@ def test_reiniciar_con_porcentaje_invalido_responde_400():
     assert client.post("/api/reiniciar", json={"porcentaje_flota": 0}).status_code == 400
     assert api.simulador is antes
 
+
+
+# ---------------------------- elegir la ruta (Fase 3, etapa 5.4) ----------------------------
+
+def test_rutas_lista_las_38_y_dice_cual_corre():
+    r = client.get("/api/rutas").json()
+    assert r["actual"] == "B28-F28"
+    assert len(r["rutas"]) == 38
+    assert r["rutas"][0]["servicios"][0]["codigo"] == "B28"
+
+
+def test_reiniciar_con_otra_ruta_la_simula_y_la_conserva():
+    r = client.post("/api/reiniciar", json={"ruta": "C17-H17"})
+    assert r.status_code == 200
+    assert {b["servicio"] for b in r.json()["buses"]} <= {"C17", "H17"}
+    ruta = client.get("/api/ruta").json()
+    assert ruta["id"] == "C17-H17" and ruta["andenes"][0]["servicio"] == "C17"
+    assert client.get("/api/rutas").json()["actual"] == "C17-H17"
+    # Cambiar de escenario (o la flota) sin decir la ruta conserva la que corre
+    client.post("/api/reiniciar", json={"escenario": "tarde"})
+    assert client.get("/api/ruta").json()["id"] == "C17-H17"
+    # Sin cuerpo todo vuelve al inicio: B28/F28 en la mañana
+    client.post("/api/reiniciar")
+    ruta = client.get("/api/ruta").json()
+    assert (ruta["id"], ruta["escenario"]) == ("B28-F28", "manana")
+
+
+def test_reiniciar_con_ruta_desconocida_responde_400_y_no_cambia_nada():
+    antes = client.get("/api/estado").json()
+    r = client.post("/api/reiniciar", json={"ruta": "Z99-Z98"})
+    assert r.status_code == 400
+    assert "desconocida" in r.json()["detail"]
+    assert client.get("/api/estado").json() == antes

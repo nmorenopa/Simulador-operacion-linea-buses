@@ -1,0 +1,1216 @@
+{
+  "id": "B16-K16",
+  "ruta": "16",
+  "nombre": "Portal El Dorado – C.C Nuestro Bogotá ↔ Terminal (B16 / K16)",
+  "generado": "2026-12-09",
+  "num_estaciones": 16,
+  "num_andenes": 32,
+  "andenes": [
+    {
+      "id": 0,
+      "orden_estacion": 1,
+      "nombre": "Portal El Dorado – C.C Nuestro Bogotá",
+      "codigo": 6000,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.681622,
+      "lon": -74.121398,
+      "es_portal": true,
+      "tipo": "salida_portal"
+    },
+    {
+      "id": 1,
+      "orden_estacion": 2,
+      "nombre": "Modelia",
+      "codigo": 6001,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.675025,
+      "lon": -74.117147,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 2,
+      "orden_estacion": 3,
+      "nombre": "Av. Rojas - UNISALESIANA",
+      "codigo": 6100,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.661944,
+      "lon": -74.108772,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 3,
+      "orden_estacion": 4,
+      "nombre": "El Tiempo - Cámara De Comercio De Bogotá",
+      "codigo": 6101,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.657067,
+      "lon": -74.105647,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 4,
+      "orden_estacion": 5,
+      "nombre": "Salitre El Greco - Vive Claro",
+      "codigo": 6102,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.650982,
+      "lon": -74.101719,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 5,
+      "orden_estacion": 6,
+      "nombre": "CAN - British Council",
+      "codigo": 6103,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.646876,
+      "lon": -74.099046,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 6,
+      "orden_estacion": 7,
+      "nombre": "Quinta Paredes",
+      "codigo": 6105,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.637504,
+      "lon": -74.093132,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 7,
+      "orden_estacion": 8,
+      "nombre": "Corferias",
+      "codigo": 6106,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.634396,
+      "lon": -74.08994,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 8,
+      "orden_estacion": 9,
+      "nombre": "Universidad Nacional",
+      "codigo": 7107,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.637121,
+      "lon": -74.079326,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 9,
+      "orden_estacion": 10,
+      "nombre": "Avenida Chile",
+      "codigo": 7103,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.666353,
+      "lon": -74.074575,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 10,
+      "orden_estacion": 11,
+      "nombre": "Pepe Sierra - Utel Universidad",
+      "codigo": 2204,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.698127,
+      "lon": -74.055309,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 11,
+      "orden_estacion": 12,
+      "nombre": "Alcalá - Colegio S. Tomás Dominicos",
+      "codigo": 2200,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.721158,
+      "lon": -74.051459,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 12,
+      "orden_estacion": 13,
+      "nombre": "Mazurén",
+      "codigo": 2103,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.734589,
+      "lon": -74.049226,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 13,
+      "orden_estacion": 14,
+      "nombre": "Toberín",
+      "codigo": 2101,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.746185,
+      "lon": -74.047255,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 14,
+      "orden_estacion": 15,
+      "nombre": "Calle 187",
+      "codigo": 2001,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.762808,
+      "lon": -74.044528,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 15,
+      "orden_estacion": 16,
+      "nombre": "Terminal",
+      "codigo": 2502,
+      "sentido": "B",
+      "servicio": "B16",
+      "lat": 4.768253,
+      "lon": -74.043662,
+      "es_portal": false,
+      "tipo": "llegada_portal"
+    },
+    {
+      "id": 16,
+      "orden_estacion": 1,
+      "nombre": "Terminal",
+      "codigo": 2502,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.768253,
+      "lon": -74.043662,
+      "es_portal": false,
+      "tipo": "salida_portal"
+    },
+    {
+      "id": 17,
+      "orden_estacion": 2,
+      "nombre": "Calle 187",
+      "codigo": 2001,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.762808,
+      "lon": -74.044528,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 18,
+      "orden_estacion": 3,
+      "nombre": "Toberín",
+      "codigo": 2101,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.746185,
+      "lon": -74.047255,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 19,
+      "orden_estacion": 4,
+      "nombre": "Mazurén",
+      "codigo": 2103,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.734589,
+      "lon": -74.049226,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 20,
+      "orden_estacion": 5,
+      "nombre": "Alcalá - Colegio S. Tomás Dominicos",
+      "codigo": 2200,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.721158,
+      "lon": -74.051459,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 21,
+      "orden_estacion": 6,
+      "nombre": "Pepe Sierra - Utel Universidad",
+      "codigo": 2204,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.698127,
+      "lon": -74.055309,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 22,
+      "orden_estacion": 7,
+      "nombre": "Avenida Chile",
+      "codigo": 7103,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.666353,
+      "lon": -74.074575,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 23,
+      "orden_estacion": 8,
+      "nombre": "Universidad Nacional",
+      "codigo": 7107,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.637121,
+      "lon": -74.079326,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 24,
+      "orden_estacion": 9,
+      "nombre": "Corferias",
+      "codigo": 6106,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.634396,
+      "lon": -74.08994,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 25,
+      "orden_estacion": 10,
+      "nombre": "Quinta Paredes",
+      "codigo": 6105,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.637504,
+      "lon": -74.093132,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 26,
+      "orden_estacion": 11,
+      "nombre": "CAN - British Council",
+      "codigo": 6103,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.646876,
+      "lon": -74.099046,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 27,
+      "orden_estacion": 12,
+      "nombre": "Salitre El Greco - Vive Claro",
+      "codigo": 6102,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.650982,
+      "lon": -74.101719,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 28,
+      "orden_estacion": 13,
+      "nombre": "El Tiempo - Cámara De Comercio De Bogotá",
+      "codigo": 6101,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.657067,
+      "lon": -74.105647,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 29,
+      "orden_estacion": 14,
+      "nombre": "Av. Rojas - UNISALESIANA",
+      "codigo": 6100,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.661944,
+      "lon": -74.108772,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 30,
+      "orden_estacion": 15,
+      "nombre": "Modelia",
+      "codigo": 6001,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.675025,
+      "lon": -74.117147,
+      "es_portal": false,
+      "tipo": "intermedio"
+    },
+    {
+      "id": 31,
+      "orden_estacion": 16,
+      "nombre": "Portal El Dorado – C.C Nuestro Bogotá",
+      "codigo": 6000,
+      "sentido": "F",
+      "servicio": "K16",
+      "lat": 4.681622,
+      "lon": -74.121398,
+      "es_portal": true,
+      "tipo": "llegada_portal"
+    }
+  ],
+  "global": {
+    "capacidad_bus": 250,
+    "tipo_vehiculo": "biarticulado",
+    "probabilidad_prioritario": 0.08,
+    "reserva_emergencia": 6,
+    "indice_evasion": 0.1797,
+    "factor_correccion_demanda": 1.2191,
+    "segundos_retorno_portal": 60
+  },
+  "escenarios": {
+    "manana": {
+      "hora_inicio": "05:30",
+      "ventana_datos": [
+        "05:30",
+        "08:30"
+      ],
+      "tramos": [
+        {
+          "desde": 0,
+          "hasta": 1,
+          "segundos": 229,
+          "distancia_metros": 1822,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 1,
+          "hasta": 2,
+          "segundos": 230,
+          "distancia_metros": 1834,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 2,
+          "hasta": 3,
+          "segundos": 68,
+          "distancia_metros": 538,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 3,
+          "hasta": 4,
+          "segundos": 112,
+          "distancia_metros": 886,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 4,
+          "hasta": 5,
+          "segundos": 59,
+          "distancia_metros": 465,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 5,
+          "hasta": 6,
+          "segundos": 164,
+          "distancia_metros": 1295,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 6,
+          "hasta": 7,
+          "segundos": 60,
+          "distancia_metros": 469,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 7,
+          "hasta": 8,
+          "segundos": 485,
+          "distancia_metros": 3805,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 8,
+          "hasta": 9,
+          "segundos": 412,
+          "distancia_metros": 3227,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 9,
+          "hasta": 10,
+          "segundos": 566,
+          "distancia_metros": 4435,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 10,
+          "hasta": 11,
+          "segundos": 345,
+          "distancia_metros": 2703,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 11,
+          "hasta": 12,
+          "segundos": 174,
+          "distancia_metros": 1370,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 12,
+          "hasta": 13,
+          "segundos": 175,
+          "distancia_metros": 1394,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 13,
+          "hasta": 14,
+          "segundos": 240,
+          "distancia_metros": 1915,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 14,
+          "hasta": 15,
+          "segundos": 79,
+          "distancia_metros": 631,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 15,
+          "hasta": 16,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        },
+        {
+          "desde": 16,
+          "hasta": 17,
+          "segundos": 84,
+          "distancia_metros": 629,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 17,
+          "hasta": 18,
+          "segundos": 272,
+          "distancia_metros": 2022,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 18,
+          "hasta": 19,
+          "segundos": 184,
+          "distancia_metros": 1393,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 19,
+          "hasta": 20,
+          "segundos": 167,
+          "distancia_metros": 1268,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 20,
+          "hasta": 21,
+          "segundos": 350,
+          "distancia_metros": 2649,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 21,
+          "hasta": 22,
+          "segundos": 591,
+          "distancia_metros": 4479,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 22,
+          "hasta": 23,
+          "segundos": 427,
+          "distancia_metros": 3241,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 23,
+          "hasta": 24,
+          "segundos": 504,
+          "distancia_metros": 3842,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 24,
+          "hasta": 25,
+          "segundos": 60,
+          "distancia_metros": 456,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 25,
+          "hasta": 26,
+          "segundos": 170,
+          "distancia_metros": 1301,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 26,
+          "hasta": 27,
+          "segundos": 61,
+          "distancia_metros": 462,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 27,
+          "hasta": 28,
+          "segundos": 108,
+          "distancia_metros": 821,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 28,
+          "hasta": 29,
+          "segundos": 80,
+          "distancia_metros": 605,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 29,
+          "hasta": 30,
+          "segundos": 242,
+          "distancia_metros": 1838,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 30,
+          "hasta": 31,
+          "segundos": 104,
+          "distancia_metros": 794,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 31,
+          "hasta": 0,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        }
+      ],
+      "tasas_llegada": [
+        {
+          "anden": 0,
+          "pasajeros_por_hora": 1559.5,
+          "sin_calibrar": 1947.7
+        },
+        {
+          "anden": 1,
+          "pasajeros_por_hora": 49.0,
+          "sin_calibrar": 61.2
+        },
+        {
+          "anden": 2,
+          "pasajeros_por_hora": 60.2,
+          "sin_calibrar": 75.2
+        },
+        {
+          "anden": 3,
+          "pasajeros_por_hora": 27.2,
+          "sin_calibrar": 34.0
+        },
+        {
+          "anden": 4,
+          "pasajeros_por_hora": 17.2,
+          "sin_calibrar": 21.5
+        },
+        {
+          "anden": 5,
+          "pasajeros_por_hora": 18.7,
+          "sin_calibrar": 23.4
+        },
+        {
+          "anden": 6,
+          "pasajeros_por_hora": 21.1,
+          "sin_calibrar": 26.3
+        },
+        {
+          "anden": 7,
+          "pasajeros_por_hora": 17.8,
+          "sin_calibrar": 22.3
+        },
+        {
+          "anden": 8,
+          "pasajeros_por_hora": 8.8,
+          "sin_calibrar": 11.0
+        },
+        {
+          "anden": 9,
+          "pasajeros_por_hora": 21.3,
+          "sin_calibrar": 26.7
+        },
+        {
+          "anden": 10,
+          "pasajeros_por_hora": 38.4,
+          "sin_calibrar": 47.9
+        },
+        {
+          "anden": 11,
+          "pasajeros_por_hora": 118.0,
+          "sin_calibrar": 147.4
+        },
+        {
+          "anden": 12,
+          "pasajeros_por_hora": 108.0,
+          "sin_calibrar": 134.9
+        },
+        {
+          "anden": 13,
+          "pasajeros_por_hora": 147.9,
+          "sin_calibrar": 184.7
+        },
+        {
+          "anden": 14,
+          "pasajeros_por_hora": 113.9,
+          "sin_calibrar": 142.3
+        },
+        {
+          "anden": 15,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        },
+        {
+          "anden": 16,
+          "pasajeros_por_hora": 801.6,
+          "sin_calibrar": 1001.2
+        },
+        {
+          "anden": 17,
+          "pasajeros_por_hora": 231.1,
+          "sin_calibrar": 288.7
+        },
+        {
+          "anden": 18,
+          "pasajeros_por_hora": 299.9,
+          "sin_calibrar": 374.6
+        },
+        {
+          "anden": 19,
+          "pasajeros_por_hora": 219.1,
+          "sin_calibrar": 273.7
+        },
+        {
+          "anden": 20,
+          "pasajeros_por_hora": 239.5,
+          "sin_calibrar": 299.1
+        },
+        {
+          "anden": 21,
+          "pasajeros_por_hora": 77.8,
+          "sin_calibrar": 97.2
+        },
+        {
+          "anden": 22,
+          "pasajeros_por_hora": 43.3,
+          "sin_calibrar": 54.1
+        },
+        {
+          "anden": 23,
+          "pasajeros_por_hora": 17.9,
+          "sin_calibrar": 22.4
+        },
+        {
+          "anden": 24,
+          "pasajeros_por_hora": 36.2,
+          "sin_calibrar": 45.2
+        },
+        {
+          "anden": 25,
+          "pasajeros_por_hora": 42.7,
+          "sin_calibrar": 53.4
+        },
+        {
+          "anden": 26,
+          "pasajeros_por_hora": 38.0,
+          "sin_calibrar": 47.4
+        },
+        {
+          "anden": 27,
+          "pasajeros_por_hora": 35.0,
+          "sin_calibrar": 43.7
+        },
+        {
+          "anden": 28,
+          "pasajeros_por_hora": 55.3,
+          "sin_calibrar": 69.0
+        },
+        {
+          "anden": 29,
+          "pasajeros_por_hora": 122.1,
+          "sin_calibrar": 152.5
+        },
+        {
+          "anden": 30,
+          "pasajeros_por_hora": 99.3,
+          "sin_calibrar": 124.0
+        },
+        {
+          "anden": 31,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        }
+      ],
+      "flota_base": 38,
+      "flota_base_por_sentido": {
+        "B": 12,
+        "F": 26
+      },
+      "tope_flota": 44
+    },
+    "tarde": {
+      "hora_inicio": "15:45",
+      "ventana_datos": [
+        "15:45",
+        "18:45"
+      ],
+      "tramos": [
+        {
+          "desde": 0,
+          "hasta": 1,
+          "segundos": 235,
+          "distancia_metros": 1822,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 1,
+          "hasta": 2,
+          "segundos": 237,
+          "distancia_metros": 1834,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 2,
+          "hasta": 3,
+          "segundos": 69,
+          "distancia_metros": 538,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 3,
+          "hasta": 4,
+          "segundos": 115,
+          "distancia_metros": 886,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 4,
+          "hasta": 5,
+          "segundos": 60,
+          "distancia_metros": 465,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 5,
+          "hasta": 6,
+          "segundos": 168,
+          "distancia_metros": 1295,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 6,
+          "hasta": 7,
+          "segundos": 60,
+          "distancia_metros": 469,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 7,
+          "hasta": 8,
+          "segundos": 493,
+          "distancia_metros": 3805,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 8,
+          "hasta": 9,
+          "segundos": 418,
+          "distancia_metros": 3227,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 9,
+          "hasta": 10,
+          "segundos": 574,
+          "distancia_metros": 4435,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 10,
+          "hasta": 11,
+          "segundos": 350,
+          "distancia_metros": 2703,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 11,
+          "hasta": 12,
+          "segundos": 178,
+          "distancia_metros": 1370,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 12,
+          "hasta": 13,
+          "segundos": 181,
+          "distancia_metros": 1394,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 13,
+          "hasta": 14,
+          "segundos": 249,
+          "distancia_metros": 1915,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 14,
+          "hasta": 15,
+          "segundos": 82,
+          "distancia_metros": 631,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 15,
+          "hasta": 16,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        },
+        {
+          "desde": 16,
+          "hasta": 17,
+          "segundos": 94,
+          "distancia_metros": 629,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 17,
+          "hasta": 18,
+          "segundos": 301,
+          "distancia_metros": 2022,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 18,
+          "hasta": 19,
+          "segundos": 207,
+          "distancia_metros": 1393,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 19,
+          "hasta": 20,
+          "segundos": 189,
+          "distancia_metros": 1268,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 20,
+          "hasta": 21,
+          "segundos": 394,
+          "distancia_metros": 2649,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 21,
+          "hasta": 22,
+          "segundos": 668,
+          "distancia_metros": 4479,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 22,
+          "hasta": 23,
+          "segundos": 484,
+          "distancia_metros": 3241,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 23,
+          "hasta": 24,
+          "segundos": 574,
+          "distancia_metros": 3842,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 24,
+          "hasta": 25,
+          "segundos": 68,
+          "distancia_metros": 456,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 25,
+          "hasta": 26,
+          "segundos": 194,
+          "distancia_metros": 1301,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 26,
+          "hasta": 27,
+          "segundos": 69,
+          "distancia_metros": 462,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 27,
+          "hasta": 28,
+          "segundos": 122,
+          "distancia_metros": 821,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 28,
+          "hasta": 29,
+          "segundos": 90,
+          "distancia_metros": 605,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 29,
+          "hasta": 30,
+          "segundos": 272,
+          "distancia_metros": 1838,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 30,
+          "hasta": 31,
+          "segundos": 115,
+          "distancia_metros": 794,
+          "tipo": "recorrido"
+        },
+        {
+          "desde": 31,
+          "hasta": 0,
+          "segundos": 60,
+          "distancia_metros": 0,
+          "tipo": "retorno_portal"
+        }
+      ],
+      "tasas_llegada": [
+        {
+          "anden": 0,
+          "pasajeros_por_hora": 1023.8,
+          "sin_calibrar": 1548.2
+        },
+        {
+          "anden": 1,
+          "pasajeros_por_hora": 91.9,
+          "sin_calibrar": 139.0
+        },
+        {
+          "anden": 2,
+          "pasajeros_por_hora": 163.2,
+          "sin_calibrar": 246.8
+        },
+        {
+          "anden": 3,
+          "pasajeros_por_hora": 225.2,
+          "sin_calibrar": 340.5
+        },
+        {
+          "anden": 4,
+          "pasajeros_por_hora": 105.1,
+          "sin_calibrar": 159.0
+        },
+        {
+          "anden": 5,
+          "pasajeros_por_hora": 173.8,
+          "sin_calibrar": 262.7
+        },
+        {
+          "anden": 6,
+          "pasajeros_por_hora": 90.1,
+          "sin_calibrar": 136.2
+        },
+        {
+          "anden": 7,
+          "pasajeros_por_hora": 109.9,
+          "sin_calibrar": 166.3
+        },
+        {
+          "anden": 8,
+          "pasajeros_por_hora": 96.2,
+          "sin_calibrar": 145.4
+        },
+        {
+          "anden": 9,
+          "pasajeros_por_hora": 209.9,
+          "sin_calibrar": 317.4
+        },
+        {
+          "anden": 10,
+          "pasajeros_por_hora": 242.6,
+          "sin_calibrar": 366.8
+        },
+        {
+          "anden": 11,
+          "pasajeros_por_hora": 213.7,
+          "sin_calibrar": 323.2
+        },
+        {
+          "anden": 12,
+          "pasajeros_por_hora": 74.1,
+          "sin_calibrar": 112.1
+        },
+        {
+          "anden": 13,
+          "pasajeros_por_hora": 122.7,
+          "sin_calibrar": 185.5
+        },
+        {
+          "anden": 14,
+          "pasajeros_por_hora": 85.2,
+          "sin_calibrar": 128.9
+        },
+        {
+          "anden": 15,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        },
+        {
+          "anden": 16,
+          "pasajeros_por_hora": 182.1,
+          "sin_calibrar": 275.4
+        },
+        {
+          "anden": 17,
+          "pasajeros_por_hora": 47.7,
+          "sin_calibrar": 72.1
+        },
+        {
+          "anden": 18,
+          "pasajeros_por_hora": 68.6,
+          "sin_calibrar": 103.8
+        },
+        {
+          "anden": 19,
+          "pasajeros_por_hora": 41.5,
+          "sin_calibrar": 62.7
+        },
+        {
+          "anden": 20,
+          "pasajeros_por_hora": 119.5,
+          "sin_calibrar": 180.8
+        },
+        {
+          "anden": 21,
+          "pasajeros_por_hora": 135.7,
+          "sin_calibrar": 205.2
+        },
+        {
+          "anden": 22,
+          "pasajeros_por_hora": 117.4,
+          "sin_calibrar": 177.5
+        },
+        {
+          "anden": 23,
+          "pasajeros_por_hora": 53.8,
+          "sin_calibrar": 81.3
+        },
+        {
+          "anden": 24,
+          "pasajeros_por_hora": 61.5,
+          "sin_calibrar": 93.0
+        },
+        {
+          "anden": 25,
+          "pasajeros_por_hora": 50.4,
+          "sin_calibrar": 76.2
+        },
+        {
+          "anden": 26,
+          "pasajeros_por_hora": 97.2,
+          "sin_calibrar": 147.0
+        },
+        {
+          "anden": 27,
+          "pasajeros_por_hora": 58.8,
+          "sin_calibrar": 88.9
+        },
+        {
+          "anden": 28,
+          "pasajeros_por_hora": 125.9,
+          "sin_calibrar": 190.4
+        },
+        {
+          "anden": 29,
+          "pasajeros_por_hora": 91.3,
+          "sin_calibrar": 138.1
+        },
+        {
+          "anden": 30,
+          "pasajeros_por_hora": 51.4,
+          "sin_calibrar": 77.7
+        },
+        {
+          "anden": 31,
+          "pasajeros_por_hora": 0.0,
+          "sin_calibrar": 0.0
+        }
+      ],
+      "flota_base": 36,
+      "flota_base_por_sentido": {
+        "B": 23,
+        "F": 13
+      },
+      "tope_flota": 42
+    }
+  },
+  "unidades": {
+    "segundos": "s",
+    "distancia_metros": "m",
+    "pasajeros_por_hora": "pasajeros/h",
+    "lat_lon": "grados decimales WGS84"
+  },
+  "supuestos": "Generada desde red_troncal.json con generar_rutas_json.py. Demanda: la fórmula del FB28 (tasas_escenarios.csv) con los datos de la red, por el factor de calibración medido en el FB28 (0.8007 en la mañana y 0.6613 en la tarde). Ver datos/README.md, sección Rutas.",
+  "fuentes": "Ver datos/investigacion/fuentes.md (F3, F7, F10, F11, F17, F18, F19) y datos/investigacion/red/diagnostico_red.md",
+  "licencia": "Deriva de F10 y F17 (validaciones de TransMilenio; CC BY-SA 4.0 y CC BY 4.0): este archivo se distribuye bajo CC BY-SA 4.0, citando a TRANSMILENIO S.A. como fuente. Ver datos/README.md"
+}

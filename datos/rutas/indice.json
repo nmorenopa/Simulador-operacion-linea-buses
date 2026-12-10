@@ -1,0 +1,966 @@
+{
+  "generado": "2026-12-09",
+  "factores_calibracion": {
+    "manana": 0.8007,
+    "tarde": 0.6613
+  },
+  "rutas": [
+    {
+      "id": "B28-F28",
+      "tipo": "troncal",
+      "desde": "Portal Américas",
+      "hasta": "Portal Norte - Unicervantes",
+      "num_estaciones": 13,
+      "servicios": [
+        {
+          "codigo": "B28",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "F28",
+          "color": "#DD0615",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "B",
+        "E",
+        "F"
+      ],
+      "archivo": "ruta_fb28.json"
+    },
+    {
+      "id": "A60-F60",
+      "tipo": "troncal",
+      "desde": "Portal Américas",
+      "hasta": "Calle 72 - Areandina",
+      "num_estaciones": 11,
+      "servicios": [
+        {
+          "codigo": "A60",
+          "color": "#1F3990",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "F60",
+          "color": "#DD0615",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "A",
+        "E",
+        "F"
+      ],
+      "archivo": "rutas/A60-F60.json"
+    },
+    {
+      "id": "B10-D10",
+      "tipo": "troncal",
+      "desde": "Portal 80",
+      "hasta": "Portal Norte - Unicervantes",
+      "num_estaciones": 15,
+      "servicios": [
+        {
+          "codigo": "B10",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "D10",
+          "color": "#8264AA",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "B",
+        "D"
+      ],
+      "archivo": "rutas/B10-D10.json"
+    },
+    {
+      "id": "B11-G11",
+      "tipo": "troncal",
+      "desde": "Portal Sur - JFK Coop. Financiera",
+      "hasta": "Terminal",
+      "num_estaciones": 17,
+      "servicios": [
+        {
+          "codigo": "B11",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "G11",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "B",
+        "D",
+        "E",
+        "G"
+      ],
+      "archivo": "rutas/B11-G11.json"
+    },
+    {
+      "id": "B13-H13",
+      "tipo": "troncal",
+      "desde": "Portal Tunal",
+      "hasta": "Portal Norte - Unicervantes",
+      "num_estaciones": 16,
+      "servicios": [
+        {
+          "codigo": "B13",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "H13",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "B",
+        "H"
+      ],
+      "archivo": "rutas/B13-H13.json"
+    },
+    {
+      "id": "B16-K16",
+      "tipo": "troncal",
+      "desde": "Portal El Dorado – C.C Nuestro Bogotá",
+      "hasta": "Terminal",
+      "num_estaciones": 16,
+      "servicios": [
+        {
+          "codigo": "B16",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "K16",
+          "color": "#D5B07B",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "B",
+        "E",
+        "K"
+      ],
+      "archivo": "rutas/B16-K16.json"
+    },
+    {
+      "id": "B18-L18",
+      "tipo": "troncal",
+      "desde": "Portal 20 de Julio",
+      "hasta": "Terminal",
+      "num_estaciones": 16,
+      "servicios": [
+        {
+          "codigo": "B18",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "L18",
+          "color": "#019A9F",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "B",
+        "J",
+        "L"
+      ],
+      "archivo": "rutas/B18-L18.json"
+    },
+    {
+      "id": "B23-K23",
+      "tipo": "troncal",
+      "desde": "Portal El Dorado – C.C Nuestro Bogotá",
+      "hasta": "Alcalá - Colegio S. Tomás Dominicos",
+      "num_estaciones": 17,
+      "servicios": [
+        {
+          "codigo": "B23",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "K23",
+          "color": "#D5B07B",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "B",
+        "K"
+      ],
+      "archivo": "rutas/B23-K23.json"
+    },
+    {
+      "id": "B27-H27",
+      "tipo": "troncal",
+      "desde": "Portal Tunal",
+      "hasta": "Portal Norte - Unicervantes",
+      "num_estaciones": 10,
+      "servicios": [
+        {
+          "codigo": "B27",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "H27",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "B",
+        "H",
+        "J"
+      ],
+      "archivo": "rutas/B27-H27.json"
+    },
+    {
+      "id": "B72-H72",
+      "tipo": "troncal",
+      "desde": "Portal Usme",
+      "hasta": "Toberín",
+      "num_estaciones": 15,
+      "servicios": [
+        {
+          "codigo": "B72",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "H72",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "B",
+        "E",
+        "H"
+      ],
+      "archivo": "rutas/B72-H72.json"
+    },
+    {
+      "id": "B74-J74",
+      "tipo": "troncal",
+      "desde": "Universidades CityU",
+      "hasta": "Portal Norte - Unicervantes",
+      "num_estaciones": 12,
+      "servicios": [
+        {
+          "codigo": "B74",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "J74",
+          "color": "#E1A2AD",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "B",
+        "K"
+      ],
+      "archivo": "rutas/B74-J74.json"
+    },
+    {
+      "id": "B75-H75",
+      "tipo": "troncal",
+      "desde": "Portal Usme",
+      "hasta": "Portal Norte - Unicervantes",
+      "num_estaciones": 21,
+      "servicios": [
+        {
+          "codigo": "B75",
+          "color": "#80BA27",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "H75",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "B",
+        "H",
+        "J"
+      ],
+      "archivo": "rutas/B75-H75.json"
+    },
+    {
+      "id": "C15-H15",
+      "tipo": "troncal",
+      "desde": "Portal Tunal",
+      "hasta": "Portal Suba",
+      "num_estaciones": 19,
+      "servicios": [
+        {
+          "codigo": "C15",
+          "color": "#FCBB1F",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "H15",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "C",
+        "H",
+        "J"
+      ],
+      "archivo": "rutas/C15-H15.json"
+    },
+    {
+      "id": "C17-H17",
+      "tipo": "troncal",
+      "desde": "Portal Usme",
+      "hasta": "Portal Suba",
+      "num_estaciones": 22,
+      "servicios": [
+        {
+          "codigo": "C17",
+          "color": "#FCBB1F",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "H17",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "C",
+        "E",
+        "H"
+      ],
+      "archivo": "rutas/C17-H17.json"
+    },
+    {
+      "id": "C19-F19",
+      "tipo": "troncal",
+      "desde": "Portal Américas",
+      "hasta": "Portal Suba",
+      "num_estaciones": 20,
+      "servicios": [
+        {
+          "codigo": "C19",
+          "color": "#FCBB1F",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "F19",
+          "color": "#DD0615",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "A",
+        "C",
+        "E",
+        "F"
+      ],
+      "archivo": "rutas/C19-F19.json"
+    },
+    {
+      "id": "C25-L25",
+      "tipo": "troncal",
+      "desde": "Portal 20 de Julio",
+      "hasta": "Portal Suba",
+      "num_estaciones": 20,
+      "servicios": [
+        {
+          "codigo": "C25",
+          "color": "#FCBB1F",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "L25",
+          "color": "#019A9F",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "C",
+        "E",
+        "L"
+      ],
+      "archivo": "rutas/C25-L25.json"
+    },
+    {
+      "id": "C30-G30",
+      "tipo": "troncal",
+      "desde": "Portal Sur - JFK Coop. Financiera",
+      "hasta": "Portal Suba",
+      "num_estaciones": 15,
+      "servicios": [
+        {
+          "codigo": "C30",
+          "color": "#FCBB1F",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "G30",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "C",
+        "E",
+        "G"
+      ],
+      "archivo": "rutas/C30-G30.json"
+    },
+    {
+      "id": "D20-H20",
+      "tipo": "troncal",
+      "desde": "Portal Usme",
+      "hasta": "Portal 80",
+      "num_estaciones": 16,
+      "servicios": [
+        {
+          "codigo": "D20",
+          "color": "#8264AA",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "H20",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "D",
+        "H"
+      ],
+      "archivo": "rutas/D20-H20.json"
+    },
+    {
+      "id": "D21-H21",
+      "tipo": "troncal",
+      "desde": "Portal Tunal",
+      "hasta": "Portal 80",
+      "num_estaciones": 15,
+      "servicios": [
+        {
+          "codigo": "D21",
+          "color": "#8264AA",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "H21",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "D",
+        "E",
+        "H"
+      ],
+      "archivo": "rutas/D21-H21.json"
+    },
+    {
+      "id": "D22-G22",
+      "tipo": "troncal",
+      "desde": "Portal Sur - JFK Coop. Financiera",
+      "hasta": "Portal 80",
+      "num_estaciones": 16,
+      "servicios": [
+        {
+          "codigo": "D22",
+          "color": "#8264AA",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "G22",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "D",
+        "E",
+        "G"
+      ],
+      "archivo": "rutas/D22-G22.json"
+    },
+    {
+      "id": "D24-J24",
+      "tipo": "troncal",
+      "desde": "Universidades CityU",
+      "hasta": "Portal 80",
+      "num_estaciones": 12,
+      "servicios": [
+        {
+          "codigo": "D24",
+          "color": "#8264AA",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "J24",
+          "color": "#E1A2AD",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "A",
+        "D",
+        "K"
+      ],
+      "archivo": "rutas/D24-J24.json"
+    },
+    {
+      "id": "E32-F32",
+      "tipo": "troncal",
+      "desde": "Portal Américas",
+      "hasta": "NQS Calle 75",
+      "num_estaciones": 13,
+      "servicios": [
+        {
+          "codigo": "E32",
+          "color": "#AE6901",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "F32",
+          "color": "#DD0615",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "E",
+        "F"
+      ],
+      "archivo": "rutas/E32-F32.json"
+    },
+    {
+      "id": "E42-S42",
+      "tipo": "troncal",
+      "desde": "San Mateo",
+      "hasta": "7 de Agosto",
+      "num_estaciones": 10,
+      "servicios": [
+        {
+          "codigo": "E42",
+          "color": "#AE6901",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "S42",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "E",
+        "G"
+      ],
+      "archivo": "rutas/E42-S42.json"
+    },
+    {
+      "id": "F23-J23",
+      "tipo": "troncal",
+      "desde": "Las Aguas - Centro Colombo Americano",
+      "hasta": "Portal Américas",
+      "num_estaciones": 12,
+      "servicios": [
+        {
+          "codigo": "F23",
+          "color": "#DD0615",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "J23",
+          "color": "#E1A2AD",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "E",
+        "F",
+        "J"
+      ],
+      "archivo": "rutas/F23-J23.json"
+    },
+    {
+      "id": "F51-M51",
+      "tipo": "troncal",
+      "desde": "Museo Nacional",
+      "hasta": "Portal Américas",
+      "num_estaciones": 13,
+      "servicios": [
+        {
+          "codigo": "F51",
+          "color": "#DD0615",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "M51",
+          "color": "#019A9F",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "E",
+        "F",
+        "J",
+        "L"
+      ],
+      "archivo": "rutas/F51-M51.json"
+    },
+    {
+      "id": "G45-S45",
+      "tipo": "troncal",
+      "desde": "San Mateo",
+      "hasta": "Portal Sur - JFK Coop. Financiera",
+      "num_estaciones": 6,
+      "servicios": [
+        {
+          "codigo": "G45",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "S45",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "G"
+      ],
+      "archivo": "rutas/G45-S45.json"
+    },
+    {
+      "id": "G47-M47",
+      "tipo": "troncal",
+      "desde": "Museo Nacional",
+      "hasta": "Portal Sur - JFK Coop. Financiera",
+      "num_estaciones": 12,
+      "servicios": [
+        {
+          "codigo": "G47",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "M47",
+          "color": "#019A9F",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "E",
+        "G",
+        "L"
+      ],
+      "archivo": "rutas/G47-M47.json"
+    },
+    {
+      "id": "H54-K54",
+      "tipo": "troncal",
+      "desde": "Portal El Dorado – C.C Nuestro Bogotá",
+      "hasta": "Portal Usme",
+      "num_estaciones": 17,
+      "servicios": [
+        {
+          "codigo": "H54",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "K54",
+          "color": "#D5B07B",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "H",
+        "J",
+        "K"
+      ],
+      "archivo": "rutas/H54-K54.json"
+    },
+    {
+      "id": "H83-M83",
+      "tipo": "troncal",
+      "desde": "Museo Nacional",
+      "hasta": "Portal Usme",
+      "num_estaciones": 10,
+      "servicios": [
+        {
+          "codigo": "H83",
+          "color": "#F18401",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "M83",
+          "color": "#019A9F",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "H",
+        "L"
+      ],
+      "archivo": "rutas/H83-M83.json"
+    },
+    {
+      "id": "K10-L10",
+      "tipo": "troncal",
+      "desde": "Portal 20 de Julio",
+      "hasta": "Portal El Dorado – C.C Nuestro Bogotá",
+      "num_estaciones": 15,
+      "servicios": [
+        {
+          "codigo": "K10",
+          "color": "#D5B07B",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "L10",
+          "color": "#019A9F",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "K",
+        "L"
+      ],
+      "archivo": "rutas/K10-L10.json"
+    },
+    {
+      "id": "L41-S41",
+      "tipo": "troncal",
+      "desde": "San Mateo",
+      "hasta": "Bicentenario",
+      "num_estaciones": 8,
+      "servicios": [
+        {
+          "codigo": "L41",
+          "color": "#019A9F",
+          "color_texto": "#000000"
+        },
+        {
+          "codigo": "S41",
+          "color": "#009EDF",
+          "color_texto": "#000000"
+        }
+      ],
+      "zonas": [
+        "E",
+        "G",
+        "L"
+      ],
+      "archivo": "rutas/L41-S41.json"
+    },
+    {
+      "id": "facil-2",
+      "tipo": "facil",
+      "desde": "Portal 20 de Julio",
+      "hasta": "Museo Nacional",
+      "num_estaciones": 11,
+      "servicios": [
+        {
+          "codigo": "2",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "2",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "L"
+      ],
+      "archivo": "rutas/facil-2.json"
+    },
+    {
+      "id": "facil-3",
+      "tipo": "facil",
+      "desde": "Portal Tunal",
+      "hasta": "Corferias",
+      "num_estaciones": 17,
+      "servicios": [
+        {
+          "codigo": "3",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "3",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "A",
+        "H",
+        "J",
+        "K"
+      ],
+      "archivo": "rutas/facil-3.json"
+    },
+    {
+      "id": "facil-4",
+      "tipo": "facil",
+      "desde": "Portal Sur - JFK Coop. Financiera",
+      "hasta": "Héroes - Colmena Seguros",
+      "num_estaciones": 24,
+      "servicios": [
+        {
+          "codigo": "4",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "4",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "B",
+        "D",
+        "E",
+        "G"
+      ],
+      "archivo": "rutas/facil-4.json"
+    },
+    {
+      "id": "facil-5",
+      "tipo": "facil",
+      "desde": "Portal Américas",
+      "hasta": "Avenida Jiménez",
+      "num_estaciones": 18,
+      "servicios": [
+        {
+          "codigo": "5",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "5",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "E",
+        "F",
+        "J"
+      ],
+      "archivo": "rutas/facil-5.json"
+    },
+    {
+      "id": "facil-6",
+      "tipo": "facil",
+      "desde": "Portal 80",
+      "hasta": "Calle 72 - Areandina",
+      "num_estaciones": 14,
+      "servicios": [
+        {
+          "codigo": "6",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "6",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "A",
+        "D"
+      ],
+      "archivo": "rutas/facil-6.json"
+    },
+    {
+      "id": "facil-7",
+      "tipo": "facil",
+      "desde": "Portal Suba",
+      "hasta": "Polo - FINCOMERCIO",
+      "num_estaciones": 16,
+      "servicios": [
+        {
+          "codigo": "7",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "7",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "C",
+        "D"
+      ],
+      "archivo": "rutas/facil-7.json"
+    },
+    {
+      "id": "facil-8",
+      "tipo": "facil",
+      "desde": "Terminal",
+      "hasta": "Guatoque - Veraguas",
+      "num_estaciones": 27,
+      "servicios": [
+        {
+          "codigo": "8",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        },
+        {
+          "codigo": "8",
+          "color": "#000000",
+          "color_texto": "#FFFFFF"
+        }
+      ],
+      "zonas": [
+        "A",
+        "B",
+        "E",
+        "J"
+      ],
+      "archivo": "rutas/facil-8.json"
+    }
+  ],
+  "descartadas": [
+    "1/1: la ida y el regreso no paran en las mismas estaciones",
+    "B12/G12: no opera en los dos sentidos en la franja 'tarde'",
+    "B12/G12: la ida y el regreso no paran en las mismas estaciones",
+    "B46/S46: no opera en los dos sentidos en la franja 'tarde'",
+    "F23/J23: no opera en los dos sentidos en la franja 'tarde'",
+    "K43/S43: no opera en los dos sentidos en la franja 'tarde'"
+  ]
+}

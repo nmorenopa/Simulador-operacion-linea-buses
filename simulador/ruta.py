@@ -1,12 +1,14 @@
 """
-Carga la ruta real (datos/ruta_fb28.json) y revisa que tenga la forma que el Simulador espera.
+Carga una ruta real (el FB28 de datos/ruta_fb28.json o cualquiera de datos/rutas/) y revisa
+que tenga la forma que el Simulador espera.
 
 Es la "puerta de entrada" de los datos a la capa 1. Igual que estado() y reporte() son la puerta
 de salida, aquí se aceptan diccionarios y listas de Python porque así llega un JSON desde un
 archivo. El Simulador los usa solo al construirse y los convierte de inmediato en nuestras
 estructuras (un ArregloDinamico de Parada). Ninguna estructura de Python queda guardada adentro.
 
-El JSON NO se edita a mano: lo genera datos/investigacion/generar_ruta_json.py.
+Los JSON NO se editan a mano: el del FB28 lo genera datos/investigacion/generar_ruta_json.py y
+los de datos/rutas/ (más su índice), datos/investigacion/generar_rutas_json.py.
 """
 
 import json
@@ -16,6 +18,9 @@ import os
 # (este archivo vive en <raíz>/simulador/ruta.py, así que la raíz es la carpeta de arriba).
 RAIZ_REPOSITORIO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARCHIVO_RUTA_FB28 = os.path.join(RAIZ_REPOSITORIO, "datos", "ruta_fb28.json")
+# Fase 3: el índice de las rutas que se pueden simular (id, servicios, colores, archivo...)
+ARCHIVO_INDICE_RUTAS = os.path.join(RAIZ_REPOSITORIO, "datos", "rutas", "indice.json")
+RUTA_INICIAL = "B28-F28"        # la de la Fase 2: con la que arranca la API
 
 SENTIDOS = ("B", "F")
 TIPOS_ANDEN = ("salida_portal", "intermedio", "llegada_portal")
@@ -33,6 +38,33 @@ def cargar_ruta(archivo: str = ARCHIVO_RUTA_FB28) -> dict:
         ruta = json.load(f)
     validar_ruta(ruta)
     return ruta
+
+
+def rutas_disponibles() -> list:
+    """
+    Las rutas que se pueden simular, en el orden del índice (el FB28 primero). O(R).
+
+    Cada una es un diccionario con id, tipo ("troncal" o "facil"), desde, hasta,
+    num_estaciones, servicios (código y colores de la ida y del regreso), zonas (las
+    troncales donde para) y archivo (relativo a datos/).
+    """
+    with open(ARCHIVO_INDICE_RUTAS, encoding="utf-8") as f:
+        return json.load(f)["rutas"]
+
+
+def cargar_ruta_por_id(id_ruta: str) -> dict:
+    """
+    Busca la ruta en el índice, la carga y valida (cargar_ruta) y le anota su id, para que
+    el Simulador sepa cuál es. O(R + A).
+
+    Lanza ValueError si el id no está en el índice.
+    """
+    for ruta in rutas_disponibles():
+        if ruta["id"] == id_ruta:
+            datos = cargar_ruta(os.path.join(RAIZ_REPOSITORIO, "datos", ruta["archivo"]))
+            datos["id"] = id_ruta
+            return datos
+    raise ValueError(f"Ruta '{id_ruta}' desconocida: pida la lista con GET /api/rutas")
 
 
 def validar_ruta(ruta: dict) -> None:

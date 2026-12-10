@@ -12,6 +12,7 @@ Endpoints:
     GET  /api/estado            -> Simulador.estado()      (foto del momento, para dibujar)
     GET  /api/reporte           -> Simulador.reporte()     (resumen con promedios)
     GET  /api/ruta              -> Simulador.ruta()        (andenes y tramos; se pide una vez)
+    GET  /api/rutas             -> las rutas que se pueden simular y cuál corre ahora (Fase 3)
     GET  /api/alertas?limite=N  -> Simulador.alertas_urgentes(N)        (montículo)
     GET  /api/esperas?minimo=N  -> Simulador.consultar_esperas(N, ...)  (AVL)
     GET  /api/sector?desde&hasta-> Simulador.consultar_sector(...)      (árbol de segmentos)
@@ -20,7 +21,7 @@ Endpoints:
     POST /api/reanudar          -> Simulador.reanudar()      y devuelve el estado
     POST /api/atender           -> Simulador.atender()       y devuelve el despacho + estado
     POST /api/deshacer          -> Simulador.deshacer()      y devuelve mensaje + estado
-    POST /api/reiniciar         -> crea un Simulador nuevo (escenario y, opcional, porcentaje de flota)
+    POST /api/reiniciar         -> crea un Simulador nuevo (escenario, ruta y, opcional, porcentaje de flota)
 
 Red troncal completa (Fase 3; ids de estación de datos/red_troncal.json):
     GET  /api/red                          -> Simulador.red()       (estaciones, servicios y tramos; una vez)
@@ -56,9 +57,9 @@ from fastapi.staticfiles import StaticFiles
 # que llega en el cuerpo de un POST. FastAPI lo valida solo.
 from pydantic import BaseModel
 
-# La capa de abajo: el Simulador y el cargador de la ruta real. La API nunca
+# La capa de abajo: el Simulador y el cargador de las rutas reales. La API nunca
 # importa nada de estructuras/ directamente.
-from simulador.ruta import cargar_ruta
+from simulador.ruta import RUTA_INICIAL, cargar_ruta_por_id, rutas_disponibles
 from simulador.simulador import Simulador
 
 
@@ -77,27 +78,28 @@ CARPETA_WEB = CARPETA_PROYECTO / "web"
 # title y description se muestran en la página automática /docs.
 app = FastAPI(
     title="Simulador TransMilenio",
-    description="API del simulador de la ruta B28/F28, Portal Américas ↔ Portal Norte (Fase 2), "
-                "y consultas sobre la red troncal completa con grafos (Fase 3).",
+    description="API del simulador de una ruta de TransMilenio (la B28/F28 de la Fase 2 u otra de "
+                "las 38 de la red) y consultas sobre la red troncal completa con grafos (Fase 3).",
 )
 
 
 # --- 4. El único Simulador en memoria ---------------------------------------
 
-# La ruta real se lee UNA vez del archivo datos/ruta_fb28.json (y se valida).
-RUTA = cargar_ruta()
+# Arranca con la ruta de la Fase 2 (B28/F28). Las demás salen de datos/rutas/ (Fase 3).
 ESCENARIO_INICIAL = "manana"
 SEMILLA = 42                    # con la misma semilla, la simulación se repite igual
 
 
-def crear_simulador(escenario: str, semilla: int | None, porcentaje_flota: int = 100) -> Simulador:
+def crear_simulador(id_ruta: str, escenario: str, semilla: int | None, porcentaje_flota: int = 100) -> Simulador:
     """
-    Crea un Simulador sobre la ruta real con el escenario pedido. Todo lo demás
-    (flota, tasas, tramos, reloj de 10 s) lo decide Simulador.desde_ruta: aquí
-    no se elige ningún número del modelo. porcentaje_flota < 100 es el simulacro de
-    colapso. Lanza ValueError si el escenario o el porcentaje no son válidos.
+    Crea un Simulador sobre la ruta pedida (cargar_ruta_por_id lee su JSON y lo valida)
+    con el escenario pedido. Todo lo demás (flota, tasas, tramos, reloj de 10 s) lo
+    decide Simulador.desde_ruta: aquí no se elige ningún número del modelo.
+    porcentaje_flota < 100 es el simulacro de colapso. Lanza ValueError si la ruta,
+    el escenario o el porcentaje no son válidos.
     """
-    return Simulador.desde_ruta(RUTA, escenario, semilla=semilla, porcentaje_flota=porcentaje_flota)
+    return Simulador.desde_ruta(cargar_ruta_por_id(id_ruta), escenario, semilla=semilla,
+                                porcentaje_flota=porcentaje_flota)
 
 
 # Esta variable vive mientras el servidor esté encendido y todas las peticiones
@@ -107,7 +109,7 @@ def crear_simulador(escenario: str, semilla: int | None, porcentaje_flota: int =
 #
 # Ojo: vive en la memoria del servidor. Si el servidor se reinicia (con
 # "fastapi dev" pasa cada vez que se guarda un archivo), vuelve al tick 0.
-simulador = crear_simulador(ESCENARIO_INICIAL, SEMILLA)
+simulador = crear_simulador(RUTA_INICIAL, ESCENARIO_INICIAL, SEMILLA)
 
 # El candado: como la llave del baño de una tienda. FastAPI atiende las
 # funciones "def" con un grupo de hilos (threadpool), así que dos peticiones
@@ -180,6 +182,17 @@ def ver_ruta():
     """
     with candado:
         return simulador.ruta()
+
+
+@app.get("/api/rutas")
+def ver_rutas():
+    """
+    Las rutas que se pueden simular (del índice datos/rutas/indice.json: id, desde,
+    hasta, servicios con sus colores, troncales donde paran...) y el id de la que
+    corre ahora. Para elegir otra: POST /api/reiniciar con {"ruta": id}. O(R).
+    """
+    with candado:
+        return {"actual": simulador.id_ruta, "rutas": rutas_disponibles()}
 
 
 @app.get("/api/alertas")
@@ -363,30 +376,35 @@ def deshacer():
 
 class PedidoReinicio(BaseModel):
     """
-    Cuerpo JSON de /api/reiniciar, por ejemplo {"escenario": "tarde"} o
-    {"escenario": "manana", "porcentaje_flota": 50} (simulacro de colapso).
-    Todos los campos son opcionales: sin cuerpo se reinicia la mañana con la semilla 42.
+    Cuerpo JSON de /api/reiniciar, por ejemplo {"escenario": "tarde"},
+    {"escenario": "manana", "porcentaje_flota": 50} (simulacro de colapso) o
+    {"ruta": "C17-H17"} (otra ruta; los ids salen de GET /api/rutas).
+    Todos los campos son opcionales. Sin "ruta" se queda la que está corriendo; sin
+    cuerpo se vuelve al inicio: B28/F28, la mañana y la semilla 42.
     """
     escenario: str = ESCENARIO_INICIAL
     semilla: int | None = SEMILLA
     porcentaje_flota: int = 100
+    ruta: str | None = None
 
 
 @app.post("/api/reiniciar")
 def reiniciar(pedido: PedidoReinicio | None = None):
     """
-    Reemplaza el Simulador por uno nuevo, en el tick 0 del escenario pedido, y
-    devuelve el estado. Escenario desconocido: 400 y el simulador no cambia.
+    Reemplaza el Simulador por uno nuevo, en el tick 0 del escenario pedido (y de la
+    ruta pedida, o la misma si no se pide otra), y devuelve el estado. Ruta o
+    escenario desconocidos: 400 y el simulador no cambia.
 
     "global simulador" le dice a Python que vamos a cambiar la variable del
     módulo (la que usan todos los endpoints), no a crear una local.
     """
     global simulador
     if pedido is None:
-        pedido = PedidoReinicio()
+        pedido = PedidoReinicio(ruta=RUTA_INICIAL)
     with candado:
+        id_ruta = pedido.ruta if pedido.ruta is not None else simulador.id_ruta
         try:
-            nuevo = crear_simulador(pedido.escenario, pedido.semilla, pedido.porcentaje_flota)
+            nuevo = crear_simulador(id_ruta, pedido.escenario, pedido.semilla, pedido.porcentaje_flota)
         except ValueError as error:
             raise error_http(error)
         simulador = nuevo
@@ -405,4 +423,19 @@ def reiniciar(pedido: PedidoReinicio | None = None):
 # registraron. "/" atrapa cualquier dirección, así que si estuviera antes
 # se "comería" las peticiones a /api/... La prueba
 # test_api_no_la_tapa_la_web (tests/test_api.py) comprueba este orden.
-app.mount("/", StaticFiles(directory=CARPETA_WEB, html=True), name="web")
+#
+# ArchivosWeb es StaticFiles con UNA cabecera más: "Cache-Control: no-cache".
+# Sin ella el navegador guarda los .js y a veces los reutiliza sin preguntar,
+# y puede mezclar un main.js nuevo con un api.js viejo (la página falla).
+# "no-cache" NO prohíbe guardar: obliga a preguntar antes de usar la copia.
+# El servidor contesta 304 ("no cambió", sin contenido) o manda el archivo
+# nuevo. No es lógica de negocio: solo dice cómo se entregan los archivos.
+# file_response es el método de StaticFiles que arma la respuesta de cada archivo.
+class ArchivosWeb(StaticFiles):
+    def file_response(self, *args, **kwargs):
+        respuesta = super().file_response(*args, **kwargs)
+        respuesta.headers["Cache-Control"] = "no-cache"
+        return respuesta
+
+
+app.mount("/", ArchivosWeb(directory=CARPETA_WEB, html=True), name="web")

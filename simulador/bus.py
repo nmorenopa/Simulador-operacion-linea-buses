@@ -159,8 +159,11 @@ class Bus:
 
     def servicio(self)-> str | None:
         """
-        Servicio que presta el bus en este momento: el sentido del andén donde
-        está más el número de la ruta ("B" + "28" = "B28"). O(1).
+        Servicio que presta el bus en este momento: el del andén donde está. O(1).
+
+        Si el andén trae su código (Parada.servicio, Fase 3), es ese: así un bus de la
+        C17/H17 dice "C17" o "H17". Si no, se arma con el sentido del andén y el número
+        de la ruta ("B" + "28" = "B28"), como en la Fase 2.
 
         Mientras va en tránsito, es el servicio del andén del que salió: en el
         retorno dentro del portal, el bus pasa a F28 (o a B28) al LLEGAR al andén
@@ -172,6 +175,8 @@ class Bus:
 
         Devuelve None en el modo genérico (sin número de ruta o sin sentido).
         """
+        if self.parada_actual.servicio is not None:
+            return self.parada_actual.servicio
         if (self.numero_ruta is None) or (self.parada_actual.sentido is None):
             return None
         

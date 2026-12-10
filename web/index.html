@@ -6,7 +6,12 @@
     <meta charset="utf-8">
     <!-- viewport: la página se adapta al ancho de la pantalla -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Simulador TransMilenio · B28 / F28</title>
+    <title>Simulador TransMilenio: ruta B28/F28 y red troncal</title>
+
+    <!-- Letras propias (web/fuentes/): "preload" pide desde ya las dos que más se ven,
+         así el reloj y los textos no cambian de letra al terminar de cargar. -->
+    <link rel="preload" href="fuentes/barlow-semi-condensed-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
 
     <!-- Leaflet (mapa con zoom) por CDN. integrity: el navegador verifica que el
          archivo descargado sea exactamente el publicado por Leaflet. -->
@@ -15,17 +20,16 @@
     <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
-    <!-- ===================== Barra superior ===================== -->
+    <!-- ===================== Barra superior (blanca, con la franja roja) ===================== -->
     <header class="barra">
         <div class="marca">
-            <button type="button" class="boton boton--fantasma boton--menu" id="boton-recorrido"
-                    title="Mostrar u ocultar el recorrido (tecla E)" aria-pressed="true" aria-controls="recorrido">
-                <span aria-hidden="true">☰</span><span class="solo-lector">Recorrido</span>
+            <button type="button" class="boton boton--icono" id="boton-recorrido"
+                    title="Mostrar u ocultar la columna izquierda (tecla E)" aria-pressed="true" aria-controls="lateral">
+                <span aria-hidden="true">☰</span><span class="solo-lector">Columna izquierda</span>
             </button>
-            <span class="marca__logo" aria-hidden="true">TM</span>
             <div class="marca__textos">
                 <h1 class="marca__titulo">Simulador TransMilenio</h1>
-                <p class="marca__sub">Ruta <strong>B28 / F28</strong> · Portal Américas ↔ Portal Norte</p>
+                <p class="marca__sub" id="marca-sub">Ruta B28/F28 en vivo y red troncal</p>
             </div>
         </div>
 
@@ -35,7 +39,7 @@
             <span class="reloj__etiqueta" id="reloj-escenario">Cargando…</span>
         </div>
 
-        <!-- Controles del operador -->
+        <!-- Controles del operador, en tres grupos: escenario, reloj y órdenes -->
         <div class="controles" role="toolbar" aria-label="Controles de la simulación">
             <div class="segmentado" role="group" aria-label="Escenario">
                 <button type="button" class="segmentado__opcion" data-escenario="manana">Mañana</button>
@@ -45,7 +49,10 @@
                     title="Simulacro de colapso: reinicia el escenario con la mitad de la flota">
                 Flota 50 %
             </button>
-            <button type="button" class="boton boton--icono" id="boton-reproducir" title="Reproducir / pausar (barra espaciadora)" disabled>
+
+            <span class="controles__separador" aria-hidden="true"></span>
+
+            <button type="button" class="boton boton--reproducir" id="boton-reproducir" title="Reproducir o pausar (barra espaciadora)" disabled>
                 <span aria-hidden="true">▶</span><span class="solo-lector">Reproducir</span>
             </button>
             <label class="velocidad" title="Ticks por segundo (1 tick = 10 s simulados)">
@@ -58,44 +65,173 @@
                 </select>
             </label>
             <button type="button" class="boton" id="boton-saltar" title="Avanzar 15 minutos simulados de una vez" disabled>+15 min</button>
-            <button type="button" class="boton" id="boton-deshacer" disabled>Deshacer</button>
-            <button type="button" class="boton boton--fantasma" id="boton-reiniciar">Reiniciar</button>
-            <button type="button" class="boton boton--fantasma" id="boton-presentacion" title="Modo presentación: solo el mapa (tecla P)" aria-pressed="false">
+
+            <span class="controles__separador" aria-hidden="true"></span>
+
+            <button type="button" class="boton" id="boton-deshacer" title="Deshacer el último despacho" disabled>Deshacer</button>
+            <button type="button" class="boton" id="boton-reiniciar">Reiniciar</button>
+            <button type="button" class="boton boton--icono" id="boton-presentacion" title="Modo presentación: solo el mapa (tecla P)" aria-pressed="false">
                 <span aria-hidden="true">⛶</span><span class="solo-lector">Modo presentación</span>
             </button>
         </div>
     </header>
 
-    <!-- ===================== Tablero: recorrido + mapa + panel ===================== -->
+    <!-- ===================== Tablero: columna izquierda + mapa + panel ===================== -->
     <main class="tablero">
-        <!-- Barra izquierda: las 13 estaciones y el estado de sus dos andenes -->
-        <nav class="recorrido" id="recorrido" aria-label="Recorrido de la ruta">
-            <header class="recorrido__cabeza">
-                <h2 class="tarjeta__titulo">Recorrido</h2>
-                <p class="recorrido__sub">13 estaciones · 26 andenes · clic para ver el detalle</p>
-                <ul class="recorrido__leyenda" aria-label="Estados de un andén">
-                    <li><i class="estado estado--libre"></i>Holgado</li>
-                    <li><i class="estado estado--medio"></i>Llenándose</li>
-                    <li><i class="estado estado--saturado"></i>Saturado</li>
-                    <li><i class="estado estado--camino"></i>Bus en camino</li>
-                </ul>
-            </header>
-            <ol class="estaciones" id="lista-estaciones"></ol>
-        </nav>
+        <!-- Columna izquierda con pestañas: Recorrido (la ruta simulada), Viaje y Alcance (red completa) -->
+        <aside class="lateral" id="lateral" aria-label="Consultas">
+            <div class="pestanas" role="tablist" aria-label="Qué mostrar en la columna">
+                <button type="button" class="pestana" role="tab" id="pestana-recorrido"
+                        aria-controls="recorrido" aria-selected="true">Recorrido</button>
+                <button type="button" class="pestana" role="tab" id="pestana-viaje"
+                        aria-controls="viaje" aria-selected="false" tabindex="-1">Viaje</button>
+                <button type="button" class="pestana" role="tab" id="pestana-alcance"
+                        aria-controls="alcance" aria-selected="false" tabindex="-1">Alcance</button>
+            </div>
 
-        <section class="mapa" aria-label="Mapa de la ruta">
+            <!-- Pestaña Recorrido: la ruta que se simula, sus estaciones y el estado de sus dos andenes -->
+            <section class="hoja recorrido" id="recorrido" role="tabpanel" aria-labelledby="pestana-recorrido">
+                <header class="recorrido__cabeza">
+                    <!-- La ruta simulada (servicios.js escribe sus códigos y nombre) y el botón
+                         para cambiarla (rutas.js, tecla R) -->
+                    <div class="ruta-actual">
+                        <div class="ruta-actual__textos">
+                            <h2 class="ruta-actual__titulo">
+                                <span class="solo-lector">Ruta simulada: </span>
+                                <span class="ruta-actual__codigos" id="ruta-codigos"><span class="codigo codigo--b">B28</span><span class="codigo codigo--f">F28</span></span>
+                            </h2>
+                            <p class="ruta-actual__nombre" id="ruta-nombre">Portal Américas – Portal Norte</p>
+                        </div>
+                        <button type="button" class="boton" id="boton-rutas" aria-haspopup="dialog" aria-controls="rutas"
+                                title="Elegir otra ruta de la red para simular (tecla R)">Cambiar ruta</button>
+                    </div>
+                    <p class="recorrido__sub" id="recorrido-sub">Sus 13 estaciones, con un andén por sentido. Toca una para ver su detalle.</p>
+                    <ul class="estados" aria-label="Estados de un andén">
+                        <li><i class="estado estado--libre"></i>Holgado</li>
+                        <li><i class="estado estado--medio"></i>Llenándose</li>
+                        <li><i class="estado estado--saturado"></i>Saturado</li>
+                        <li><i class="estado estado--camino"></i>Bus en camino</li>
+                    </ul>
+                </header>
+                <ol class="estaciones" id="lista-estaciones"></ol>
+            </section>
+
+            <!-- Pestaña Viaje: el planificador (planificador.js, GET /api/camino) -->
+            <section class="hoja" id="viaje" role="tabpanel" aria-labelledby="pestana-viaje" hidden>
+                <div class="hoja__cuerpo">
+                    <header class="hoja__cabeza">
+                        <h2 class="hoja__titulo">Planear un viaje</h2>
+                        <p class="bloque__nota">Dijkstra y BFS</p>
+                    </header>
+                    <p class="hoja__texto">Elige dos estaciones de cualquier troncal y compara el viaje más rápido con el de menos buses.</p>
+                    <div class="viaje__campos">
+                        <div class="campo">
+                            <label for="viaje-origen">Desde</label>
+                            <div class="buscador">
+                                <input type="text" id="viaje-origen" placeholder="Estación de salida">
+                            </div>
+                        </div>
+                        <div class="campo">
+                            <label for="viaje-destino">Hasta</label>
+                            <div class="buscador">
+                                <input type="text" id="viaje-destino" placeholder="Estación de llegada">
+                            </div>
+                        </div>
+                        <button type="button" class="boton boton--icono viaje__invertir" id="viaje-invertir" title="Invertir salida y llegada">
+                            <span aria-hidden="true">⇅</span><span class="solo-lector">Invertir salida y llegada</span>
+                        </button>
+                    </div>
+                    <!-- El lector de pantalla anuncia solo este resumen, no toda la hoja -->
+                    <p class="solo-lector" id="viaje-anuncio" aria-live="polite"></p>
+                    <div class="viaje" id="viaje-resultado"></div>
+                </div>
+            </section>
+
+            <!-- Pestaña Alcance: estaciones a k paradas o menos (BFS con límite, GET /api/alcance) -->
+            <section class="hoja" id="alcance" role="tabpanel" aria-labelledby="pestana-alcance" hidden>
+                <div class="hoja__cuerpo">
+                    <header class="hoja__cabeza">
+                        <h2 class="hoja__titulo">Hasta dónde llego</h2>
+                        <p class="bloque__nota">Recorrido en anchura (BFS)</p>
+                    </header>
+                    <p class="hoja__texto">Elige una estación de cualquier troncal y cuántas paradas quieres recorrer como máximo.</p>
+                    <div class="campo">
+                        <label for="alcance-origen">Desde</label>
+                        <div class="buscador">
+                            <input type="text" id="alcance-origen" placeholder="Escribe el nombre de una estación">
+                        </div>
+                    </div>
+                    <label class="umbral">
+                        <span>Hasta <strong id="alcance-paradas-valor">3</strong> paradas</span>
+                        <input type="range" id="alcance-paradas" min="1" max="10" step="1" value="3">
+                    </label>
+                    <div class="alcance" id="alcance-resultado" aria-live="polite">
+                        <p class="vacio">Elige una estación para ver hasta dónde llegas.</p>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <section class="mapa" aria-label="Mapa de la red troncal">
             <div id="mapa" class="mapa__lienzo"></div>
 
-            <!-- Leyenda flotante sobre el mapa -->
-            <div class="leyenda" aria-label="Leyenda">
-                <p class="leyenda__titulo">Leyenda</p>
-                <ul class="leyenda__lista">
-                    <li><span class="punto punto--b"></span>Bus B28 · hacia Portal Norte</li>
-                    <li><span class="punto punto--f"></span>Bus F28 · hacia Portal Américas</li>
-                    <li><span class="punto punto--expreso"></span>Expreso despachado</li>
-                    <li><span class="escala" aria-hidden="true"></span>Andén: holgado → saturado</li>
-                </ul>
+            <!-- Buscador de estaciones de toda la red (AVL de nombres, GET /api/estaciones) -->
+            <div class="buscador buscador--mapa">
+                <label class="solo-lector" for="buscar-estacion">Buscar una estación de la red</label>
+                <input type="search" id="buscar-estacion" placeholder="Buscar una estación de la red">
             </div>
+
+            <!-- Selector de troncales (troncales.js): al elegir una, las demás se aclaran -->
+            <div class="troncales" id="troncales" role="group" aria-labelledby="troncales-titulo">
+                <p class="troncales__titulo" id="troncales-titulo">Troncales</p>
+                <div class="troncales__fichas" id="troncales-fichas"></div>
+                <div class="troncales__detalle" id="troncales-detalle" hidden aria-live="polite">
+                    <p class="troncales__nombre" id="troncales-nombre"></p>
+                    <p class="troncales__nota" id="troncales-nota"></p>
+                    <div class="troncales__acciones">
+                        <button type="button" class="boton-texto" id="troncales-rutas">Simular una ruta de aquí</button>
+                        <button type="button" class="boton-texto" id="troncales-todas">Ver todas las troncales</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leyenda flotante: <details> se pliega y despliega sin JavaScript -->
+            <details class="leyenda" id="leyenda" open>
+                <summary class="leyenda__resumen">Leyenda</summary>
+                <ul class="leyenda__lista">
+                    <li><span class="muestra-troncal"></span>Troncal, en el color de su zona</li>
+                    <li><span class="muestra-estacion"></span>Estación de la red</li>
+                    <li><span class="muestra-bus muestra-bus--b"></span><span id="leyenda-bus-b">Bus B28, hacia Portal Norte</span></li>
+                    <li><span class="muestra-bus muestra-bus--f"></span><span id="leyenda-bus-f">Bus F28, hacia Portal Américas</span></li>
+                    <li><span class="muestra-bus muestra-bus--expreso"></span>Expreso despachado</li>
+                    <li class="leyenda__estados">
+                        <span class="leyenda__grupo"><i class="estado estado--libre"></i><i class="estado estado--medio"></i><i class="estado estado--saturado"></i></span>
+                        Andén holgado, llenándose o saturado
+                    </li>
+                    <li><span class="muestra-urgente"></span>Se atiende primero</li>
+                </ul>
+            </details>
+
+            <!-- Ficha de una estación de la red: se abre al tocarla o al buscarla -->
+            <article class="ficha ficha--red" id="ficha-red" hidden aria-labelledby="ficha-red-nombre">
+                <header class="ficha__cabeza">
+                    <div>
+                        <p class="ficha__etiqueta"><span class="zona-muestra" id="ficha-red-zona"></span><span id="ficha-red-tipo">Estación</span></p>
+                        <h2 class="ficha__nombre" id="ficha-red-nombre">–</h2>
+                    </div>
+                    <button type="button" class="ficha__cerrar" id="ficha-red-cerrar" title="Cerrar (Esc)">
+                        <span aria-hidden="true">×</span><span class="solo-lector">Cerrar</span>
+                    </button>
+                </header>
+                <h3 class="ficha__subtitulo">Servicios que paran aquí: <span id="ficha-red-cuenta">0</span></h3>
+                <div class="servicios" id="ficha-red-servicios"></div>
+                <p class="ficha__nota" id="ficha-red-servicio" aria-live="polite">Toca un servicio para ver su recorrido en el mapa.</p>
+                <button type="button" class="boton boton--simular" id="ficha-red-simular" hidden>Simular esta ruta</button>
+                <div class="ficha__acciones">
+                    <button type="button" class="boton" id="ficha-red-viaje">Viajar desde aquí</button>
+                    <button type="button" class="boton" id="ficha-red-alcance">Hasta dónde llego</button>
+                </div>
+            </article>
 
             <!-- Ficha de una estación: se abre al hacer clic en ella (mapa o recorrido) -->
             <article class="ficha" id="ficha" hidden aria-labelledby="ficha-nombre">
@@ -111,13 +247,13 @@
 
                 <div class="ficha__andenes">
                     <div class="ficha__anden" id="ficha-anden-b">
-                        <div class="ficha__anden-cabeza"><span class="chip chip--b">B28</span><span class="ficha__destino">hacia Portal Norte</span></div>
+                        <div class="ficha__anden-cabeza"><span class="codigo codigo--b" id="ficha-codigo-b">B28</span><span class="ficha__destino" id="ficha-destino-b">hacia Portal Norte</span></div>
                         <span class="ficha__cifra" data-campo="esperando">–</span>
                         <span class="ficha__detalle" data-campo="detalle">–</span>
                         <span class="ficha__estado" data-campo="estado">–</span>
                     </div>
                     <div class="ficha__anden" id="ficha-anden-f">
-                        <div class="ficha__anden-cabeza"><span class="chip chip--f">F28</span><span class="ficha__destino">hacia Portal Américas</span></div>
+                        <div class="ficha__anden-cabeza"><span class="codigo codigo--f" id="ficha-codigo-f">F28</span><span class="ficha__destino" id="ficha-destino-f">hacia Portal Américas</span></div>
                         <span class="ficha__cifra" data-campo="esperando">–</span>
                         <span class="ficha__detalle" data-campo="detalle">–</span>
                         <span class="ficha__estado" data-campo="estado">–</span>
@@ -136,38 +272,44 @@
             </article>
         </section>
 
+        <!-- Panel del operador: primero lo que hay que atender, después el contexto -->
         <aside class="panel" aria-label="Panel del operador">
+            <!-- Montículo de máximos -->
+            <section class="bloque bloque--alertas" aria-labelledby="titulo-atender">
+                <header class="bloque__cabeza">
+                    <h2 class="bloque__titulo" id="titulo-atender">Atender ahora</h2>
+                    <p class="bloque__nota">Montículo de máximos</p>
+                </header>
+                <p class="vacio" id="alertas-vacio">Ningún andén está saturado. Cuando alguno se llene, aparece aquí en orden de urgencia.</p>
+                <p class="alertas__columnas" id="alertas-columnas" aria-hidden="true" hidden>
+                    <span>Andén, del más urgente al menos</span><span>Buses llenos</span>
+                </p>
+                <ol class="alertas" id="lista-alertas"></ol>
+                <button type="button" class="boton-atender" id="boton-atender" disabled>Atender la más urgente</button>
+            </section>
+
             <!-- Indicadores generales -->
-            <section class="tarjeta">
-                <h2 class="tarjeta__titulo">Indicadores</h2>
+            <section class="bloque" aria-labelledby="titulo-indicadores">
+                <header class="bloque__cabeza">
+                    <h2 class="bloque__titulo" id="titulo-indicadores">Indicadores</h2>
+                </header>
                 <div class="kpis">
-                    <div class="kpi"><span class="kpi__valor" id="kpi-esperando">–</span><span class="kpi__nombre">esperando</span></div>
+                    <div class="kpi"><span class="kpi__valor" id="kpi-esperando">–</span><span class="kpi__nombre">personas esperando</span></div>
                     <div class="kpi"><span class="kpi__valor" id="kpi-espera">–</span><span class="kpi__nombre">espera promedio</span></div>
                     <div class="kpi"><span class="kpi__valor" id="kpi-buses">–</span><span class="kpi__nombre">buses en servicio</span></div>
-                    <div class="kpi kpi--alerta"><span class="kpi__valor" id="kpi-pendientes">–</span><span class="kpi__nombre">andenes pendientes</span></div>
+                    <div class="kpi"><span class="kpi__valor" id="kpi-pendientes">–</span><span class="kpi__nombre">andenes sin atender</span></div>
                 </div>
             </section>
 
-            <!-- Montículo de máximos -->
-            <section class="tarjeta" aria-labelledby="titulo-atender">
-                <header class="tarjeta__cabeza">
-                    <h2 class="tarjeta__titulo" id="titulo-atender">Atender ahora</h2>
-                    <span class="etiqueta-estructura">Montículo</span>
-                </header>
-                <p class="vacio" id="alertas-vacio">Sin alertas de saturación.</p>
-                <ol class="alertas" id="lista-alertas"></ol>
-                <button type="button" class="boton boton--primario boton--ancho" id="boton-atender" disabled>Atender la más urgente</button>
-            </section>
-
             <!-- Árbol de segmentos -->
-            <section class="tarjeta" aria-labelledby="titulo-sector">
-                <header class="tarjeta__cabeza">
-                    <h2 class="tarjeta__titulo" id="titulo-sector">Panorama por sector</h2>
-                    <span class="etiqueta-estructura">Árbol de segmentos</span>
+            <section class="bloque" aria-labelledby="titulo-sector">
+                <header class="bloque__cabeza">
+                    <h2 class="bloque__titulo" id="titulo-sector">Panorama por sector</h2>
+                    <p class="bloque__nota">Árbol de segmentos</p>
                 </header>
-                <div class="segmentado segmentado--claro" role="group" aria-label="Sentido del sector">
-                    <button type="button" class="segmentado__opcion activo" data-sentido="B">B28 · al norte</button>
-                    <button type="button" class="segmentado__opcion" data-sentido="F">F28 · al sur</button>
+                <div class="segmentado segmentado--ancho" role="group" aria-label="Sentido del sector">
+                    <button type="button" class="segmentado__opcion activo" data-sentido="B"><span class="codigo codigo--b" id="sector-codigo-b">B28</span> <span class="segmentado__texto" id="sector-destino-b">hacia Portal Norte</span></button>
+                    <button type="button" class="segmentado__opcion" data-sentido="F"><span class="codigo codigo--f" id="sector-codigo-f">F28</span> <span class="segmentado__texto" id="sector-destino-f">hacia Portal Américas</span></button>
                 </div>
                 <div class="campos">
                     <label class="campo">Desde
@@ -180,20 +322,20 @@
                 <div class="sector-resultado" aria-live="polite">
                     <div class="sector-resultado__cifra">
                         <span class="kpi__valor" id="sector-pendientes">–</span>
-                        <span class="kpi__nombre">andenes pendientes</span>
+                        <span class="kpi__nombre">andenes sin atender</span>
                     </div>
                     <div class="sector-resultado__critico">
-                        <span class="kpi__nombre">Más crítico</span>
+                        <span class="kpi__nombre">El más crítico</span>
                         <span class="sector-resultado__nombre" id="sector-critico">–</span>
                     </div>
                 </div>
             </section>
 
             <!-- AVL -->
-            <section class="tarjeta" aria-labelledby="titulo-esperas">
-                <header class="tarjeta__cabeza">
-                    <h2 class="tarjeta__titulo" id="titulo-esperas">Esperas largas</h2>
-                    <span class="etiqueta-estructura">AVL</span>
+            <section class="bloque" aria-labelledby="titulo-esperas">
+                <header class="bloque__cabeza">
+                    <h2 class="bloque__titulo" id="titulo-esperas">Esperas largas</h2>
+                    <p class="bloque__nota">Árbol AVL</p>
                 </header>
                 <label class="umbral">
                     <span>Esperaron <strong id="umbral-valor">10</strong> min o más</span>
@@ -209,6 +351,32 @@
             </section>
         </aside>
     </main>
+
+    <!-- Selector de la ruta que se simula (rutas.js). Un <dialog> abierto con showModal()
+         queda encima de todo, lleva el foco adentro y se cierra con Esc. -->
+    <dialog class="rutas" id="rutas" aria-labelledby="rutas-titulo">
+        <div class="rutas__caja">
+            <header class="rutas__cabeza">
+                <div>
+                    <h2 class="rutas__titulo" id="rutas-titulo">Elegir la ruta que se simula</h2>
+                    <p class="rutas__nota">La simulación vuelve a empezar en la franja elegida, con la flota de esa ruta.</p>
+                </div>
+                <button type="button" class="ficha__cerrar" id="rutas-cerrar" title="Cerrar (Esc)">
+                    <span aria-hidden="true">×</span><span class="solo-lector">Cerrar</span>
+                </button>
+            </header>
+            <div class="buscador">
+                <label class="solo-lector" for="rutas-buscar">Buscar una ruta por código o estación</label>
+                <input type="search" id="rutas-buscar" placeholder="Buscar por código o estación (C17, Usme…)" autocomplete="off">
+            </div>
+            <p class="rutas__filtro" id="rutas-filtro" hidden>
+                <span id="rutas-filtro-texto"></span>
+                <button type="button" class="boton-texto" id="rutas-todas">Ver todas</button>
+            </p>
+            <div class="rutas__lista" id="rutas-lista"></div>
+            <p class="vacio" id="rutas-vacio" hidden></p>
+        </div>
+    </dialog>
 
     <!-- Avisos flotantes (mensajes del Simulador) -->
     <div class="avisos" id="avisos" aria-live="polite"></div>

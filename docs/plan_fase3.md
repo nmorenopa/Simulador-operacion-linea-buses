@@ -415,6 +415,131 @@ orden de Nicolás.
 
 **Entregable:** interfaz completa. **Parada.**
 
+#### Plan de la etapa 5 (aprobado por Nicolás el 9-dic)
+
+Tres subetapas. En cada una Nicolás corre `fastapi dev`, revisa y pide ajustes dentro de la misma
+subetapa. Reglas: HTML + CSS + JS plano (módulos ES), el JS solo dibuja y manda órdenes, **no se tocan
+`api/` ni `simulador/`**, sin logos oficiales. La IA diseña con la skill `frontend-design` y revisa con
+capturas de Playwright antes de entregar.
+
+**Dirección visual "Rutero"** (de los ruteros de TransMilenio: tablero blanco y cada servicio como su
+código en una ficha del color de su zona):
+
+| Token | Hex | Uso |
+|---|---|---|
+| Tinta | `#1F2933` | Texto e insignias de andén saturado |
+| Gris señal | `#5E6A75` | Texto secundario |
+| Concreto | `#E6E9EC` | Fondo y mapa base en grises |
+| Blanco rutero | `#FFFFFF` | Paneles y barra superior |
+| Rojo TransMilenio | `#DD0615` | Solo "actúa ya": botón Atender, alerta más urgente, franja de 4 px bajo la barra |
+| Ámbar | `#E89F0C` | Andén llenándose (relleno con texto en tinta) |
+
+- Letras (descargadas de Google Fonts, licencia OFL, en `web/fuentes/`): **Barlow Semi Condensed** para el
+  reloj, las cifras, los nombres de estación y los códigos de servicio; **Atkinson Hyperlegible Next**
+  para el texto (15 px).
+- **Colores de servicio de la red (R12) también en el detalle:** B28 verde `#80BA27` con texto negro y F28
+  rojo `#DD0615` con texto blanco (antes rojo y azul).
+- Un solo mapa con los dos niveles (§2.1): la red siempre visible y tenue, y encima el FB28 en detalle y
+  el viaje planeado. Alertas arriba en el panel derecho; a la izquierda, pestañas Recorrido, Viaje y Alcance.
+- Tableros planos con líneas finas (no tarjetas con sombra), sin rótulos en mayúsculas, un solo
+  movimiento que llama la atención (pulso en el andén más crítico) y foco de teclado visible.
+
+| Sub | Qué | Archivos |
+|---|---|---|
+| 5.1 | Nueva piel y estructura en lo que ya existe (paleta, letras, barra con franja, alertas arriba, pestañas, ficha); la operación del FB28 funciona igual | `web/`, `tests/test_web.py` |
+| 5.2 | La red en el mapa (`/api/red`): 140 estaciones con su zona, troncales en el color de su zona, buscador (`/api/estaciones`), servicios de cada estación y pestaña Alcance (`/api/alcance`); se recarga al cambiar de escenario | `web/js/red.js`, `web/js/alcance.js`, `api.js` |
+| 5.3 | Planificador (`/api/camino`): "Más rápido" (Dijkstra) frente a "Menos buses" (BFS), tira de rutero y el viaje en el mapa; modo presentación, pantallas pequeñas, accesibilidad y pruebas de humo | `web/js/planificador.js`, `tests/test_web.py` |
+
+Fuera de la etapa 5 (no hay endpoints para eso): modo didáctico de Dijkstra paso a paso, buses de toda la
+red en canvas y paneles por servicio.
+
+**Estado (9-dic):**
+- **5.1 hecha.** Nueva piel en toda la operación del FB28, alertas arriba con pulso en el mapa,
+  pestañas y letras locales.
+- **5.2 entregada para revisión de Nicolás.**
+  - La red completa queda debajo del FB28, en un canvas, cada troncal en el color de su zona.
+  - Buscador sobre el mapa (`buscador.js`, `/api/estaciones`).
+  - Ficha de estación de la red (`ficha_red.js`): servicios como fichas de rutero; al tocar una se
+    resalta el recorrido del servicio.
+  - Pestaña Alcance (`alcance.js`, `/api/alcance`): lista por número de paradas y números sobre el mapa.
+  - La red se recarga al cambiar de escenario.
+- **Ajustes de la 5.2 tras la revisión de Nicolás (9-dic):**
+  - Solo se dibuja la vía física, sin los saltos de los expresos, que formaban abanicos. Un tramo A–C
+    sobra si algún servicio para en A, luego en otras y después en C, o si ya hay un camino dibujado a
+    lo sumo 20 % más largo (detalle en `interno_como_se_hizo_la_web.md` §7.1).
+  - Los tramos van segmentados por troncal, como `docs/Mapa_TM_Fase_3.png`. Un tramo entre dos zonas
+    lleva media línea de cada color.
+  - El FB28 ya no se pinta en verde y rojo de punta a punta. Va sobre la vía de la red, y sus buses
+    siguen la troncal: entre dos paradas se busca el camino más corto en metros por los tramos
+    dibujados (Dijkstra simple en `red.js`, solo para el dibujo). La franja del Recorrido también va
+    por colores de troncal.
+  - Selector de troncales (`troncales.js`). Al elegir una, las demás se vuelven casi transparentes,
+    y la nota dice si por ella corre la simulación en vivo. Ver una simulación en cualquier troncal
+    necesita buses en toda la red, que sigue en el alcance exprés pendiente.
+  - `api/main.py` sirve `web/` con `Cache-Control: no-cache` (clase `ArchivosWeb`), con permiso de
+    Nicolás: el navegador ya no mezcla archivos .js viejos con nuevos.
+- `test_web.py` pasa a 12 pruebas y `test_api.py` suma la de la caché.
+- **5.3 entregada para revisión de Nicolás.**
+  - Pestaña Viaje (`planificador.js`, `/api/camino`): "Más rápido" (Dijkstra) y "Menos buses" (BFS)
+    lado a lado, la tira de rutero del elegido y el viaje dibujado por la vía en el color de cada
+    servicio. Trae un viaje de ejemplo (Portal Usme a Portal Suba) y un botón para invertir.
+  - Desde la ficha de una estación: "Viajar desde aquí" y "Hasta dónde llego".
+  - Los nombres fijos del FB28 se esconden mientras se resalta un viaje, un servicio o un alcance.
+  - Modo presentación: el mapa conserva su centro al crecer. En celular, el selector de troncales
+    ocupa una fila y la columna crece con su contenido.
+  - Accesibilidad: un resumen corto se anuncia al lector de pantalla, y el teclado no pierde el foco
+    al cambiar de opción. Las etiquetas de Leaflet reciben texto con `textContent` (`texto.js`).
+  - `test_web.py` pasa a 14 pruebas. El documento interno de la web suma la §7 (Fase 3).
+  - Sigue la etapa 6 (cierre) cuando Nicolás apruebe o pida ajustes.
+
+#### Análisis 5.4 (propuesta, sin implementar): elegir qué ruta se simula (pedido de Nicolás, 9-dic)
+
+Hoy solo se simula el FB28 porque la API carga `datos/ruta_fb28.json` al arrancar. El `Simulador` no
+depende del FB28: recibe la ruta como un diccionario (2N andenes, la primera mitad "B" y la segunda
+"F", tramos, tasas y flota por franja). Las dos letras son solo los nombres internos de los dos
+sentidos (ida y regreso). Lo que falta es armar ese diccionario para otras rutas.
+
+Lo que se comprobó (prototipo fuera del repositorio, sin cambiar código):
+- `red_troncal.json` trae todo lo necesario por pareja de servicios (ida y regreso): paradas,
+  segundos de cada tramo, flota por servicio y demanda por estación. Armado así, el FB28 da los
+  **mismos tramos y la misma flota** que el archivo real (46 buses, 34 B y 12 F, en la mañana).
+- La demanda de cada andén se saca con la fórmula del FB28: pasajeros/h de la estación × las
+  salidas del servicio / las salidas de todos los servicios que paran ahí. La red da 25 % más en la
+  mañana y 51 % más en la tarde que el archivo real (modela menos servicios, así que cada uno se
+  lleva más). Se corrige con un factor medido en el FB28: 0,80 (mañana) y 0,66 (tarde).
+  Tras una hora simulada quedan 564 personas esperando (478 con el archivo real) en la mañana, y
+  115 (142) en la tarde.
+- De 44 parejas, **38 corren en el `Simulador` actual en las dos franjas sin cambiarle nada**
+  (0,1–0,4 s por hora simulada). Otras 4 solo operan en la mañana: B12/G12 corta, B46/S46,
+  F23/J23 corta y K43/S43. En 2 no se puede: el servicio 1 y la B12/G12 larga paran en estaciones
+  distintas a la ida y al regreso, y el simulador supone dos sentidos con las mismas estaciones.
+- Un solo detalle se ve mal: el bus arma su código con la letra del sentido y el número
+  (`Bus.servicio()`), así que en la C17/H17 dice "B17" y "F17".
+
+Decisiones que Nicolás debe tomar:
+1. **Dónde se arman las rutas.** Propuesta: un script de datos, `datos/investigacion/
+   generar_rutas_json.py`, que escribe `datos/rutas/<id>.json` con el mismo formato y la misma
+   validación (`cargar_ruta`). El FB28 sigue con su archivo real, de datos más finos. La otra opción
+   es armarlas en memoria en `simulador/ruta.py`, pero eso mete lógica de datos en la capa 1.
+2. **Demanda calibrada** con el factor del FB28 (propuesta), o sin calibrar.
+3. **Qué rutas se ofrecen:** las 38 de las dos franjas (propuesta), o también las 4 solo de mañana,
+   con "Tarde" desactivado para ellas.
+4. **`simulador/` (le toca a Nicolás, con boceto y pruebas):** cada andén guarda el código de su
+   servicio (`Parada.servicio`, que el JSON ya trae). `Bus.servicio()` lo usa, y `ruta()` y
+   `estado()` lo devuelven. Son unas 6 líneas, y con el FB28 todo sigue igual.
+5. **`api/` (con su permiso):** `GET /api/rutas` (la lista para el selector) y un campo `ruta` en
+   `POST /api/reiniciar` (por defecto `B28-F28`). Ruta desconocida: 400.
+6. **`web/`:**
+   - Un selector de ruta en la barra de arriba, con un atajo "Simular esta ruta" en la nota de la
+     troncal y en la ficha de un servicio.
+   - Los ~20 textos fijos del FB28 se vuelven datos: título, leyenda, panorama por sector, ficha y
+     recorrido.
+   - Los buses toman el color de su servicio.
+   - Pruebas de humo: elegir la C17/H17 y ver buses "C17" y "H17".
+
+Límite que se mantiene: se simula **una ruta a la vez**. Ver buses de varias rutas al mismo tiempo es
+el alcance pendiente de "buses en toda la red" (filas por estación y servicio), mucho más grande.
+
 ### Etapa 6 — Cierre
 
 `contexto.md`, `manual_usuario.md`, `explicacion_estructuras.md`, `registro_uso_ia.md`, fuentes IEEE

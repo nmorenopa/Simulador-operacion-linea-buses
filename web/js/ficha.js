@@ -12,12 +12,20 @@
 
 import * as api from "./api.js";
 import { estadoAnden } from "./estaciones.js";
+import { codigo, destino, servicio } from "./servicios.js";
 
 const ANCHO = 620;
 const ALTO = 300;
 const COLOR_NORMAL = "#B9B9B9";        // los mismos colores de la Fase 1 (legacy/app.py)
 const COLOR_PRIORITARIO = "#286EFF";
-const COLOR_BUS = { B: "#c8102e", F: "#1f5fbf" };
+// El bus va del color de su servicio y su texto en negro o blanco para que se lea
+// (R12): los dos salen de servicios.js, porque cambian con la ruta simulada.
+// Paleta y letras de estilos.css (el canvas no lee las variables del CSS)
+const TINTA = "#1f2933";
+const GRIS_SENAL = "#5e6a75";
+const CONCRETO = "#e6e9ec";
+const LETRA_TEXTO = '"Atkinson Hyperlegible Next", "Segoe UI", sans-serif';
+const LETRA_SENAL = '"Barlow Semi Condensed", "Segoe UI", sans-serif';
 const RADIO = 4.6;
 const PASO = 13;                        // separación entre personas en la cola
 const FILAS = 4;                        // filas de la cola en cada andén
@@ -33,9 +41,11 @@ const formatoDecimal = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1
 
 // Geometría de cada lado. El sentido F es el espejo horizontal del B.
 const LADOS = {
-    B: { yCola: 38, yCarril: 129, yPuerta: 113, espejo: false, titulo: "Andén B28 → Portal Norte" },
-    F: { yCola: 222, yCarril: 171, yPuerta: 187, espejo: true, titulo: "Andén F28 → Portal Américas" },
+    B: { yCola: 38, yCarril: 129, yPuerta: 113, espejo: false },
+    F: { yCola: 222, yCarril: 171, yPuerta: 187, espejo: true },
 };
+// "Andén C17, hacia Portal Suba": se arma al dibujar, con la ruta que corre
+const tituloLado = (lado) => `Andén ${codigo(lado)}, hacia ${destino(lado)}`;
 
 const x = (lado, valor) => (LADOS[lado].espejo ? ANCHO - valor : valor);
 const facil = (t) => 1 - (1 - t) ** 3;      // frenado suave (ease-out)
@@ -79,7 +89,7 @@ export function crearFicha({ alCerrar }) {
 
         if (evento) {
             // 1) Llega el bus del tick: entra, se detiene y sale
-            datos.buses.push({ inicio: performance.now(), color: COLOR_BUS[lado] });
+            datos.buses.push({ inicio: performance.now() });
             // 2) Suben: salen del FRENTE de la cola (primero los azules) hacia la puerta
             const azulesSuben = Math.min(evento.prioritarios_subieron, datos.azules);
             const grisesSuben = Math.min(evento.subieron - evento.prioritarios_subieron,
@@ -142,7 +152,7 @@ export function crearFicha({ alCerrar }) {
     function fondo() {
         ctx.clearRect(0, 0, ANCHO, ALTO);
         // Vía (carriles exclusivos)
-        ctx.fillStyle = "#2a313c";
+        ctx.fillStyle = TINTA;
         ctx.fillRect(0, 106, ANCHO, 88);
         ctx.setLineDash([16, 12]);
         ctx.strokeStyle = "rgb(255 255 255 / 45%)";
@@ -155,18 +165,18 @@ export function crearFicha({ alCerrar }) {
         // Andenes
         for (const lado of ["B", "F"]) {
             const y = lado === "B" ? 12 : 196;
-            ctx.fillStyle = "#e9edf2";
-            redondeado(6, y, ANCHO - 12, 92, 10);
+            ctx.fillStyle = CONCRETO;
+            redondeado(6, y, ANCHO - 12, 92, 4);
             ctx.fill();
             ctx.fillStyle = "#f2c94c";                       // borde amarillo de seguridad
             ctx.fillRect(6, lado === "B" ? y + 88 : y, ANCHO - 12, 4);
-            ctx.fillStyle = "#5a6675";
-            ctx.font = "600 11px Segoe UI, system-ui, sans-serif";
+            ctx.fillStyle = GRIS_SENAL;
+            ctx.font = `600 12px ${LETRA_TEXTO}`;
             ctx.textAlign = LADOS[lado].espejo ? "right" : "left";
-            ctx.fillText(LADOS[lado].titulo, x(lado, 16), lado === "B" ? y + 16 : y + 86);
+            ctx.fillText(tituloLado(lado), x(lado, 16), lado === "B" ? y + 16 : y + 86);
             // Flecha del sentido en la vía
             ctx.fillStyle = "rgb(255 255 255 / 35%)";
-            ctx.font = "700 13px Segoe UI, system-ui, sans-serif";
+            ctx.font = `700 13px ${LETRA_TEXTO}`;
             ctx.textAlign = "center";
             ctx.fillText(lado === "B" ? "→  →  →" : "←  ←  ←", ANCHO / 2 + 130, LADOS[lado].yCarril + 5);
         }
@@ -186,15 +196,15 @@ export function crearFicha({ alCerrar }) {
         ctx.fillStyle = "rgb(0 0 0 / 25%)";
         redondeado(izquierda + 2, arriba + 3, ANCHO_BUS, ALTO_BUS, 7);
         ctx.fill();
-        ctx.fillStyle = b.color;
-        redondeado(izquierda, arriba, ANCHO_BUS, ALTO_BUS, 7);
+        ctx.fillStyle = servicio(lado).color;
+        redondeado(izquierda, arriba, ANCHO_BUS, ALTO_BUS, 5);
         ctx.fill();
         ctx.fillStyle = "rgb(255 255 255 / 75%)";                // ventanas
         for (let k = 0; k < 7; k += 1) ctx.fillRect(izquierda + 10 + k * 21, arriba + 6, 15, 10);
-        ctx.fillStyle = "#fff";
-        ctx.font = "800 11px Segoe UI, system-ui, sans-serif";
+        ctx.fillStyle = servicio(lado).texto;
+        ctx.font = `700 12px ${LETRA_SENAL}`;
         ctx.textAlign = "center";
-        ctx.fillText(lado === "B" ? "B28" : "F28", izquierda + ANCHO_BUS / 2, arriba + 28);
+        ctx.fillText(codigo(lado), izquierda + ANCHO_BUS / 2, arriba + 28);
         return t < 2150;                                         // ¿sigue en pantalla?
     }
 
@@ -228,16 +238,16 @@ export function crearFicha({ alCerrar }) {
                 });
                 // "+N" cuando hay más personas de las que caben dibujadas
                 if (datos.sobrantes > 0) {
-                    ctx.fillStyle = "#d7263d";
-                    ctx.font = "800 13px Segoe UI, system-ui, sans-serif";
+                    ctx.fillStyle = TINTA;
+                    ctx.font = `700 16px ${LETRA_SENAL}`;
                     ctx.textAlign = LADOS[lado].espejo ? "left" : "right";
                     ctx.fillText(`+${formatoEntero.format(datos.sobrantes)}`, x(lado, ANCHO - 14), LADOS[lado].yCola + 3 * PASO + 4);
                 }
                 if (datos.soloLlegada) {
-                    ctx.fillStyle = "#5a6675";
-                    ctx.font = "italic 12px Segoe UI, system-ui, sans-serif";
+                    ctx.fillStyle = GRIS_SENAL;
+                    ctx.font = `13px ${LETRA_TEXTO}`;
                     ctx.textAlign = "center";
-                    ctx.fillText("Andén de llegada del portal: aquí solo se baja la gente", ANCHO / 2, LADOS[lado].yCola + 22);
+                    ctx.fillText("Andén de llegada: aquí solo se baja la gente", ANCHO / 2, LADOS[lado].yCola + 22);
                 }
             }
         }
@@ -253,7 +263,7 @@ export function crearFicha({ alCerrar }) {
             anden.tipo === "llegada_portal" ? "—" : `${formatoEntero.format(parada.esperando)} esperando`;
         elemento.querySelector('[data-campo="detalle"]').textContent = anden.tipo === "llegada_portal"
             ? "Solo descenso"
-            : `${formatoEntero.format(parada.prioritarios)} prioritarios · ×${formatoDecimal.format(parada.severidad)} buses llenos`;
+            : `${formatoEntero.format(parada.prioritarios)} prioritarios, ×${formatoDecimal.format(parada.severidad)} buses llenos`;
         elemento.querySelector('[data-campo="estado"]').textContent = estado.texto;
     }
 
@@ -264,8 +274,8 @@ export function crearFicha({ alCerrar }) {
         const f = resumen[estacion.f];
         const peor = (fila) => (fila.peor_espera_minutos === null ? "–" : `${formatoDecimal.format(fila.peor_espera_minutos)} min`);
         document.getElementById("ficha-avl").textContent =
-            `AVL · abordaron aquí: B28 ${formatoEntero.format(b.total)} (peor espera ${peor(b)}) · ` +
-            `F28 ${formatoEntero.format(f.total)} (peor ${peor(f)})`;
+            `Abordaron aquí, según el índice AVL: hacia ${destino("B")}, ${formatoEntero.format(b.total)} (peor espera ${peor(b)}); ` +
+            `hacia ${destino("F")}, ${formatoEntero.format(f.total)} (peor espera ${peor(f)}).`;
     }
 
     function actualizar(estado, ruta) {
@@ -291,7 +301,8 @@ export function crearFicha({ alCerrar }) {
         const anden = ruta.andenes[estacion.b];
         document.getElementById("ficha-nombre").textContent = estacion.nombre;
         document.getElementById("ficha-tipo").textContent =
-            anden.es_portal ? `Portal · estación ${estacion.indice + 1} de 13` : `Estación ${estacion.indice + 1} de 13`;
+            // es_portal marca los EXTREMOS de la ruta (en algunas rutas no son portales)
+            `${anden.es_portal ? "Extremo de la ruta, estación" : "Estación"} ${estacion.indice + 1} de ${ruta.andenes.length / 2}`;
         tarjeta.hidden = false;
         tarjeta.classList.remove("ficha--entra");
         void tarjeta.offsetWidth;                   // reinicia la animación de entrada del CSS

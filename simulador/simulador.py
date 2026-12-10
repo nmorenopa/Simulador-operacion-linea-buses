@@ -242,6 +242,10 @@ class Simulador:
         # Número de la ruta ("28" en el FB28); None en el modo genérico.
         # Con él y el sentido del andén se arma el servicio del bus (B28/F28).
         self.numero_ruta = ruta["ruta"] if ruta is not None else None
+        # Fase 3: qué ruta es ("B28-F28", "C17-H17"...; lo pone cargar_ruta_por_id) y su
+        # nombre para mostrar. None si no vienen (modo genérico o un JSON cargado a mano).
+        self.id_ruta = ruta.get("id") if ruta is not None else None
+        self.nombre_ruta = ruta.get("nombre") if ruta is not None else None
 
         # Datos del escenario (el diccionario solo se LEE aquí; no se guarda)
         datos_escenario = ruta["escenarios"][escenario] if escenario is not None else None
@@ -565,7 +569,7 @@ class Simulador:
                 los que esperan son prioritarios), sentido ("B", "F" o None) y
                 severidad (esperando / capacidad del bus).
             buses: por cada uno, id, parada (el andén donde está o del que salió),
-                pasajeros, capacidad, ocupacion, servicio ("B28", "F28" o None),
+                pasajeros, capacidad, ocupacion, servicio ("B28", "C17"... o None),
                 en_transito, ticks_restantes y duracion_tramo (0 en estación) y
                 siguiente_parada (id del andén hacia el que va o irá). Con esto la
                 web dibuja el bus en el avance 1 - ticks_restantes / duracion_tramo
@@ -679,8 +683,10 @@ class Simulador:
         Geometría de la ruta, para que la web dibuje el mapa UNA vez al cargar. O(P).
 
         Devuelve un diccionario con:
-            numero_ruta ("28" o None), escenario, segundos_por_tick, umbral_saturacion;
-            andenes: por cada uno id, nombre, sentido, lat, lon, tipo y es_portal;
+            id ("B28-F28", "C17-H17"... o None), nombre, numero_ruta ("28" o None), escenario,
+                segundos_por_tick, umbral_saturacion, porcentaje_flota;
+            andenes: por cada uno id, nombre, sentido, servicio (su código, por ejemplo
+                "C17"; None si el JSON no lo trae), lat, lon, tipo y es_portal;
             tramos: por cada uno desde, hasta, ticks y segundos (ticks * segundos_por_tick,
                 es decir, lo que de verdad tarda en la simulación tras redondear a ticks).
         En el modo genérico lat, lon, tipo y sentido valen None.
@@ -694,6 +700,7 @@ class Simulador:
                 "id": parada.id,
                 "nombre": parada.nombre,
                 "sentido": parada.sentido,
+                "servicio": parada.servicio,
                 "lat": parada.lat,
                 "lon": parada.lon,
                 "tipo": parada.tipo,
@@ -702,7 +709,8 @@ class Simulador:
             ticks = self.tramos.posicion(i)
             tramos.append({"desde": i, "hasta": (i + 1) % P, "ticks": ticks,
                            "segundos": ticks * self.segundos_por_tick})
-        return {"numero_ruta": self.numero_ruta, "escenario": self.escenario,
+        return {"id": self.id_ruta, "nombre": self.nombre_ruta,
+                "numero_ruta": self.numero_ruta, "escenario": self.escenario,
                 "segundos_por_tick": self.segundos_por_tick, "umbral_saturacion": UMBRAL_SATURACION,
                 "porcentaje_flota": self.porcentaje_flota,
                 "andenes": andenes, "tramos": tramos}
@@ -1059,8 +1067,11 @@ class Simulador:
             else:
                 pasajeros_hora = datos_escenario["tasas_llegada"][anden["id"]]["pasajeros_por_hora"]
                 tasa = self._probabilidad_por_intento(pasajeros_hora)
+            # .get(): "servicio" es opcional en el JSON (si falta, el bus arma su código
+            # con el sentido y el número de la ruta)
             self.paradas.agregaralfinal(Parada(anden["id"], anden["nombre"], tasa, anden["sentido"],
-                                               anden["lat"], anden["lon"], anden["tipo"]))
+                                               anden["lat"], anden["lon"], anden["tipo"],
+                                               anden.get("servicio")))
 
     def _probabilidad_por_intento(self, pasajeros_por_hora: float) -> float:
         """
